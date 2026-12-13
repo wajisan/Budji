@@ -1,12 +1,14 @@
 import { replaceSide } from './bills'
+import { detach, reparent } from './tree'
 import { createNotebook, notebooksStore } from './storage'
 import type { DraftBill, LedgerSide, Notebook } from './types'
 
 const update = (id: string, change: (notebook: Notebook) => Notebook) =>
   notebooksStore.set((all) => all.map((n) => (n.id === id ? change(n) : n)))
 
-export function addNotebook(): Notebook {
+export function addNotebook(parentId?: string): Notebook {
   const notebook = createNotebook()
+  if (parentId) notebook.parentId = parentId
   notebooksStore.set((all) => [...all, notebook])
   return notebook
 }
@@ -24,5 +26,9 @@ export function saveSide(id: string, side: LedgerSide, drafts: readonly DraftBil
 }
 
 export function removeNotebook(id: string): void {
-  notebooksStore.set((all) => all.filter((n) => n.id !== id))
+  notebooksStore.set((all) => detach(all, id))
+}
+
+export function moveNotebook(id: string, parentId: string | undefined): void {
+  notebooksStore.set((all) => reparent(all, id, parentId))
 }

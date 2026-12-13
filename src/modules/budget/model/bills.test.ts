@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { balance, grandTotal, replaceSide, sideOf, sideTotal, toBill } from './bills'
+import { balance, replaceSide, sideOf, sideTotal, toBill } from './bills'
 import { readNotebooks } from './storage'
+import { grandTotal } from './tree'
 
 describe('lignes de budget', () => {
   it('signe le montant selon le côté et garde le côté des montants nuls', () => {

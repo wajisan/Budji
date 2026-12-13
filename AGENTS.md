@@ -8,7 +8,7 @@ Outil perso de freelance, 100 % navigateur : budget (carnets de revenus et dépe
 |---|---|
 | `src/app/` | Routeur (`App.tsx`, un chunk chargé à la demande par module) et cadre avec barre de navigation (`Layout.tsx`) |
 | `src/shared/` | Transverse : `theme/` (tokens noir/blanc de bigbody, styles communs), `storage/` (`createPersistedStore`), `ui/` (Screen, Sheet, ConfirmDialog, Collapse, Segmented, icônes), `lib/` (formats, ids) |
-| `src/modules/budget/` | Ex-Budji. Clé localStorage `tables` |
+| `src/modules/budget/` | Ex-Budji. Dossiers imbriqués (`parentId`) : total = lignes + sous-dossiers comptés (`model/tree.ts`). Liste sur mobile, arborescence et blocs par catégorie à partir de 900 px. Clé localStorage `tables` |
 | `src/modules/cra/` | Ex-cranr. Clé `cranr` |
 | `src/modules/loans/` | Ex-Amorti. Clé `credits` (+ anciennes clés à plat `credit`, `taux`… relues en secours) |
 

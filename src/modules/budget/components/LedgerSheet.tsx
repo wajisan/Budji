@@ -3,15 +3,23 @@ import { PlusIcon, TrashIcon } from '../../../shared/ui/Icons'
 import { Sheet } from '../../../shared/ui/Sheet'
 import { saveSide } from '../model/actions'
 import { billsOfSide, toDraft } from '../model/bills'
+import { CATEGORIES, NO_CATEGORY } from '../model/categories'
 import type { DraftBill, LedgerSide, Notebook } from '../model/types'
 
-type Props = { notebook: Notebook; side: LedgerSide; onClose: () => void }
+type Props = {
+  notebook: Notebook
+  side: LedgerSide
+  /** Catégorie proposée aux nouvelles lignes (le bloc d'où l'on vient). */
+  category?: string
+  onClose: () => void
+}
 
 const EMPTY: DraftBill = { label: '', amount: '' }
 
 /** Édite les lignes d'un côté d'un carnet sur un brouillon ; rien n'est enregistré avant « Enregistrer ». */
-export function LedgerSheet({ notebook, side, onClose }: Props) {
-  const [drafts, setDrafts] = useState<DraftBill[]>(() => [...billsOfSide(notebook.bills, side).map(toDraft), EMPTY])
+export function LedgerSheet({ notebook, side, category, onClose }: Props) {
+  const blank: DraftBill = category ? { ...EMPTY, category } : EMPTY
+  const [drafts, setDrafts] = useState<DraftBill[]>(() => [...billsOfSide(notebook.bills, side).map(toDraft), blank])
   const title = side === 'income' ? 'Revenus' : 'Dépenses'
 
   const change = (index: number, patch: Partial<DraftBill>) =>
@@ -37,12 +45,27 @@ export function LedgerSheet({ notebook, side, onClose }: Props) {
             <button type="button" className="icon-btn" aria-label="Supprimer la ligne" onClick={() => remove(index)}>
               <TrashIcon size={20} />
             </button>
+            <div className="ledger-edit-meta">
+              <select className="text-in" aria-label="Catégorie" value={draft.category ?? ''} onChange={(e) => change(index, { category: e.target.value || undefined })}>
+                <option value="">{NO_CATEGORY}</option>
+                {categoryOptions(side, draft.category).map((name) => <option key={name}>{name}</option>)}
+              </select>
+              <select className="text-in" aria-label="Périodicité" value={draft.period ?? 'month'} onChange={(e) => change(index, { period: e.target.value === 'year' ? 'year' : undefined })}>
+                <option value="month">Par mois</option>
+                <option value="year">Par an</option>
+              </select>
+            </div>
           </li>
         ))}
       </ul>
-      <button type="button" className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => setDrafts((all) => [...all, EMPTY])}>
+      <button type="button" className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => setDrafts((all) => [...all, blank])}>
         <PlusIcon size={18} /> Ajouter une ligne
       </button>
     </Sheet>
   )
+}
+
+/** Une catégorie inconnue (saisie ailleurs) reste proposée pour ne pas être perdue. */
+function categoryOptions(side: LedgerSide, current: string | undefined): readonly string[] {
+  return current && !CATEGORIES[side].includes(current) ? [...CATEGORIES[side], current] : CATEGORIES[side]
 }

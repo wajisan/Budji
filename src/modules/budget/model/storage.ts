@@ -10,7 +10,7 @@ const STORAGE_KEY = 'tables'
 export const DEFAULT_NOTEBOOK_NAME = 'Nouveau budget'
 
 export function createNotebook(name = DEFAULT_NOTEBOOK_NAME): Notebook {
-  return { id: newId('notebook'), name, bills: [], countMe: false }
+  return { id: newId('notebook'), name, bills: [], countMe: true }
 }
 
 export function seedNotebooks(): Notebook[] {
@@ -20,25 +20,45 @@ export function seedNotebooks(): Notebook[] {
   ]
 }
 
-/** Un carnet tout juste créé et laissé vide n'encombre pas le stockage. */
-export function isWorthSaving(notebook: Notebook): boolean {
-  return notebook.bills.length > 0 || notebook.name.trim() !== DEFAULT_NOTEBOOK_NAME
+/** Un carnet tout juste créé et laissé vide n'encombre pas le stockage, sauf s'il porte des sous-dossiers. */
+export function savable(notebooks: readonly Notebook[]): Notebook[] {
+  const keep = (n: Notebook): boolean =>
+    n.bills.length > 0 || n.name.trim() !== DEFAULT_NOTEBOOK_NAME || notebooks.some((child) => child.parentId === n.id && keep(child))
+  return notebooks.filter(keep)
 }
 
 export function readNotebooks(raw: unknown): Notebook[] {
   if (!Array.isArray(raw)) return seedNotebooks()
-  const notebooks = raw.map(readNotebook).filter((n): n is Notebook => n !== null && isWorthSaving(n))
+  const notebooks = savable(detachBrokenParents(raw.map(readNotebook).filter((n): n is Notebook => n !== null)))
   return notebooks.length > 0 ? notebooks : seedNotebooks()
 }
 
 function readNotebook(raw: unknown): Notebook | null {
   if (!isRecord(raw)) return null
-  return {
+  const notebook: Notebook = {
     id: readString(raw.id) || newId('notebook'),
     name: readString(raw.name, 'Budget'),
     bills: Array.isArray(raw.bills) ? raw.bills.map(readBill) : [],
     countMe: raw.countMe === true,
   }
+  if (typeof raw.parentId === 'string') notebook.parentId = raw.parentId
+  return notebook
+}
+
+/** Un parent introuvable ou une boucle ramène le dossier à la racine : rien ne doit disparaître de l'écran. */
+function detachBrokenParents(notebooks: Notebook[]): Notebook[] {
+  const byId = new Map(notebooks.map((n) => [n.id, n]))
+  for (const notebook of notebooks) {
+    const seen = new Set([notebook.id])
+    for (let parentId = notebook.parentId; parentId !== undefined; parentId = byId.get(parentId)?.parentId) {
+      if (!byId.has(parentId) || seen.has(parentId)) {
+        delete notebook.parentId
+        break
+      }
+      seen.add(parentId)
+    }
+  }
+  return notebooks
 }
 
 function readBill(raw: unknown): Bill {
@@ -47,11 +67,13 @@ function readBill(raw: unknown): Bill {
   const value = Number.isFinite(n) ? n : 0
   const bill: Bill = { label: readString(raw.label), value }
   if (value === 0 && (raw.kind === 'income' || raw.kind === 'expense')) bill.kind = raw.kind
+  if (typeof raw.category === 'string' && raw.category) bill.category = raw.category
+  if (raw.period === 'year') bill.period = 'year'
   return bill
 }
 
 export const notebooksStore = createPersistedStore<Notebook[]>({
   key: STORAGE_KEY,
   read: readNotebooks,
-  write: (notebooks) => notebooks.filter(isWorthSaving),
+  write: savable,
 })
