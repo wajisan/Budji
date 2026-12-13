@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest'
+import { buildSchedule, monthlyPayment } from './schedule'
+import { currentRow, projectSavings, sumInterests } from './summary'
+import { validateLoanConfig } from './validation'
+
+const CONFIG = { credit: '100000', taux: '3', mois: '120', firstDate: '2026-01', mensualiteInput: '' }
+
+describe('échéancier', () => {
+  it('calcule la mensualité classique et solde le capital', () => {
+    expect(monthlyPayment(100000, 0.03 / 12, 120)).toBe(965.61)
+    const rows = buildSchedule(CONFIG)
+    expect(rows).toHaveLength(120)
+    expect(rows[0].interets).toBe(250)
+    expect(rows.at(-1)!.restant).toBe(0)
+    expect(Math.round(rows.reduce((s, r) => s + r.capital, 0))).toBe(100000)
+  })
+
+  it('taux nul : capital divisé par la durée', () => {
+    const rows = buildSchedule({ ...CONFIG, taux: '0', mois: '10' })
+    expect(rows.every((r) => r.interets === 0)).toBe(true)
+    expect(rows[0].total).toBe(10000)
+  })
+
+  it('refuse une configuration invalide avec un message', () => {
+    const result = validateLoanConfig({ ...CONFIG, mois: '0' })
+    expect(result.ok).toBe(false)
+    expect(buildSchedule({ ...CONFIG, firstDate: '' })).toEqual([])
+  })
+
+  it('trouve le mois où l’épargne couvre le capital restant dû', () => {
+    const rows = buildSchedule(CONFIG)
+    const now = new Date(2026, 0, 15)
+    expect(currentRow(rows, now)?.mois).toBe(1)
+    const projection = projectSavings(rows, { epargnActuelle: '50000', epargneMensuelle: '1000' }, now)!
+    const early = projection.early!
+    const row = rows[early.mois - 1]
+    expect(projection.savings.get(early.mois)).toBeGreaterThanOrEqual(row.restant)
+    expect(early.interestSaved).toBe(sumInterests(rows.slice(early.mois)))
+  })
+})

@@ -1,0 +1,20 @@
+.notebooks { display: flex; flex-direction: column; gap: 16px; }
+
+.notebook { border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line); padding: 6px 16px 14px; display: flex; flex-direction: column; }
+.notebook.excluded { background: var(--fill-2); box-shadow: none; color: var(--ink-2); }
+.notebook-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; }
+.notebook-name { min-width: 0; padding: 0; border: 0; background: transparent; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ledger { width: 100%; padding: 10px 0; border: 0; border-top: 1px solid var(--line); background: transparent; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.ledger ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ledger li { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
+.ledger li span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ledger li .num { flex: 0 0 auto; font-weight: 600; }
+.ledger:hover .label { color: var(--ink); }
+
+.notebook-foot { display: flex; align-items: baseline; justify-content: space-between; padding-top: 12px; border-top: 1px solid var(--line); }
+.notebook-foot b { font-size: 20px; letter-spacing: -0.01em; }
+
+.ledger-edit { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ledger-edit li { display: grid; grid-template-columns: minmax(0, 1fr) 110px 44px; gap: 8px; align-items: center; }
+.ledger-edit .amount { text-align: right; }

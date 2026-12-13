@@ -1,0 +1,33 @@
+# Budji : guide pour les agents
+
+Outil perso de freelance, 100 % navigateur : budget (carnets de revenus et dépenses), CRA (jours travaillés et congés) et crédits (échéancier, remboursement anticipé). Réunit trois anciennes apps : Budji, cranr et Amorti (`credit-app`). Pas de serveur ni de base : tout est dans le localStorage.
+
+## Carte
+
+| Dossier | Rôle |
+|---|---|
+| `src/app/` | Routeur (`App.tsx`, un chunk chargé à la demande par module) et cadre avec barre de navigation (`Layout.tsx`) |
+| `src/shared/` | Transverse : `theme/` (tokens noir/blanc de bigbody, styles communs), `storage/` (`createPersistedStore`), `ui/` (Screen, Sheet, ConfirmDialog, Collapse, Segmented, icônes), `lib/` (formats, ids) |
+| `src/modules/budget/` | Ex-Budji. Clé localStorage `tables` |
+| `src/modules/cra/` | Ex-cranr. Clé `cranr` |
+| `src/modules/loans/` | Ex-Amorti. Clé `credits` (+ anciennes clés à plat `credit`, `taux`… relues en secours) |
+
+Chaque module suit le même découpage :
+- `model/` : types, fonctions pures, store persistant, hooks de données. Pas de JSX. Tests `*.test.ts` à côté.
+- `components/` : écrans et composants React, qui lisent les stores et appellent les actions du modèle.
+- `<module>.css` : styles propres au module, importés par son écran.
+- `index.ts` : seule porte d'entrée publique du module. Un module n'importe jamais dans les dossiers d'un autre, seulement son `index.ts`.
+
+## Commandes
+
+```bash
+bun run dev       # http://localhost:9012 (PORT dans .env)
+bun run test      # vitest, modèles des modules
+bun run build     # tsc -b + vite build : la vérification
+```
+
+## Règles
+
+- Dépendances runtime : `react`, `react-dom`, `react-router`, `@fontsource-variable/inter`. Rien de plus sans raison (pas de lib de graphiques : SVG maison).
+- Couleurs uniquement via les variables de `src/shared/theme/tokens.css` (noir, blanc, gris ; thème clair et sombre).
+- Les clés et formats localStorage restent ceux des apps d'origine : toute évolution de format passe par la fonction `read…` du store, qui doit continuer à relire l'ancien.

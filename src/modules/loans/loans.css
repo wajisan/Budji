@@ -1,0 +1,28 @@
+.chart { width: 100%; touch-action: pan-y; }
+.chart svg { display: block; }
+.chart-grid { stroke: var(--grid); }
+.chart-axis { fill: var(--axis); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart-capital { fill: var(--chart-1); opacity: 0.1; }
+.chart-capital-line { fill: none; stroke: var(--chart-1); stroke-width: 2; }
+.chart-interests { fill: var(--chart-2); opacity: 0.55; }
+.chart-savings { fill: none; stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.chart-early { fill: var(--bg); stroke: var(--ink); stroke-width: 2.5; }
+.chart-cursor { stroke: var(--ink-3); stroke-width: 1; }
+
+.chart-readout { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 20px; font-variant-numeric: tabular-nums; }
+.chart-readout b { color: var(--ink); font-weight: 600; }
+.chart-readout b::first-letter { text-transform: uppercase; }
+.key { display: inline-block; width: 10px; height: 10px; margin-right: 2px; border-radius: 3px; vertical-align: -1px; }
+.key.capital { background: var(--chart-1); }
+.key.interests { background: var(--chart-2); }
+.key.savings { border: 1.5px dashed var(--ink-2); }
+
+.schedule-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.schedule-actions .link-btn { margin-left: auto; }
+.schedule { overflow-x: auto; }
+.schedule table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.schedule th { padding: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--ink-2); text-align: right; }
+.schedule td { padding: 10px 0; border-top: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.schedule th:first-child, .schedule td:first-child { text-align: left; }
+.schedule tr.current td { font-weight: 700; }
+.schedule tr.early td { font-weight: 700; text-decoration: underline; }

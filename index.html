@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="fr" data-theme="dark">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/geist@1.3.0/dist/fonts/geist-sans/style.css"
-      crossorigin="anonymous"
-    />
-    <link rel="icon" type="image/png" href="/favicon.png" />
-    <title>Budji - Simulateur de budget</title>
-    <meta name="description" content="Simulateur de budget personnel, données en local." />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Budji</title>
+    <meta name="description" content="Budget, CRA et crédits d'un freelance, données en local." />
+    <script>
+      // Avant le premier affichage, pour éviter un éclair blanc en mode sombre (suite dans src/shared/theme/theme.ts).
+      try { if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark' } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

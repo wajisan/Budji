@@ -1,0 +1,21 @@
+.calendar { touch-action: pan-y; }
+
+.month-nav { display: grid; grid-template-columns: 44px 44px 1fr 44px 44px; align-items: center; gap: 4px; margin-bottom: 12px; }
+.month-nav [data-hidden] { visibility: hidden; }
+.month-label { text-align: center; font-size: 16px; font-weight: 600; }
+
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; user-select: none; touch-action: none; }
+.weekday { display: grid; place-items: center; height: 28px; font-size: 12px; font-weight: 600; color: var(--ink-3); }
+
+.day { aspect-ratio: 1; border: 0; border-radius: 12px; background: var(--fill-2); color: var(--ink); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; transition: background 0.12s, color 0.12s; }
+.day.empty { visibility: hidden; }
+.day.off { background: transparent; color: var(--ink-3); font-weight: 400; cursor: default; }
+.day.present { background: var(--ink); color: var(--on-ink); font-weight: 600; }
+/* Congé : case évidée, pour rester lisible en noir et blanc. */
+.day.absent { background: var(--bg); color: var(--ink); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--ink); text-decoration: line-through; }
+.day:not(:disabled):not(.present):not(.absent):hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+@media (max-height: 700px) {
+  .grid { gap: 4px; }
+  .day { aspect-ratio: 1.2; }
+}

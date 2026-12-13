@@ -1,0 +1,45 @@
+/* Direction artistique bigbody : noir, blanc, nuances de gris. Seule source des couleurs de l'app. */
+:root {
+  --ink: #111111;
+  --ink-2: #555555;
+  --ink-3: #8a8a8a;
+  --ink-soft: #3d3d3d;
+  --line: #e6e6e6;
+  --line-strong: #cccccc;
+  --fill: #f0f0f0;
+  --fill-2: #f4f4f4;
+  --bg: #ffffff;
+  --on-ink: #ffffff;
+  --on-ink-muted: #bdbdbd;
+  --placeholder: #b0b0b0;
+  --danger: #b3261e;
+  /* Graphiques. */
+  --chart-1: #111111;
+  --chart-2: #bdbdbd;
+  --grid: #ededed;
+  --axis: #9a9a9a;
+  --nav-h: 84px;
+  --font: 'Inter Variable', Inter, system-ui, sans-serif;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --ink: #f2f2f2;
+  --ink-2: #b4b4b4;
+  --ink-3: #808080;
+  --ink-soft: #d6d6d6;
+  --line: #2c2c2c;
+  --line-strong: #484848;
+  --fill: #242424;
+  --fill-2: #1e1e1e;
+  --bg: #121212;
+  --on-ink: #121212;
+  --on-ink-muted: #555555;
+  --placeholder: #6a6a6a;
+  --danger: #f2766c;
+  --chart-1: #f2f2f2;
+  --chart-2: #505050;
+  --grid: #262626;
+  --axis: #6e6e6e;
+  color-scheme: dark;
+}

@@ -1,0 +1,58 @@
+import { useMemo, useState, type FormEvent } from 'react'
+import type { LoanConfig } from '../model/types'
+import { validateLoanConfig } from '../model/validation'
+
+export type LoanFormValue = LoanConfig & { name: string }
+
+type Props = {
+  initial: LoanFormValue
+  submitLabel: string
+  onSubmit: (value: LoanFormValue) => void
+}
+
+type FieldKey = keyof LoanFormValue
+
+const FIELDS: { key: FieldKey; label: string; type?: 'month'; inputMode?: 'decimal' | 'numeric'; placeholder?: string }[] = [
+  { key: 'name', label: 'Nom du crédit', placeholder: 'Maison' },
+  { key: 'credit', label: 'Montant emprunté (€)', inputMode: 'decimal', placeholder: '200 000' },
+  { key: 'taux', label: 'Taux annuel (%)', inputMode: 'decimal', placeholder: '3,5' },
+  { key: 'mois', label: 'Durée (mois)', inputMode: 'numeric', placeholder: '300' },
+  { key: 'firstDate', label: 'Première mensualité', type: 'month' },
+  { key: 'mensualiteInput', label: 'Mensualité imposée (facultatif)', inputMode: 'decimal', placeholder: 'Calculée si vide' },
+]
+
+/** Saisie des paramètres d'un crédit ; n'enregistre rien tant que ce n'est pas valide. */
+export function LoanForm({ initial, submitLabel, onSubmit }: Props) {
+  const [value, setValue] = useState(initial)
+  const [touched, setTouched] = useState(false)
+  const validation = useMemo(() => {
+    if (!value.name.trim()) return { ok: false as const, message: 'Indiquez un nom pour ce crédit.' }
+    return validateLoanConfig(value)
+  }, [value])
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    setTouched(true)
+    if (validation.ok) onSubmit({ ...value, name: value.name.trim() })
+  }
+
+  return (
+    <form className="form" onSubmit={submit} noValidate>
+      {FIELDS.map((field) => (
+        <label key={field.key} className="form-field">
+          <span className="label">{field.label}</span>
+          <input
+            className="text-in"
+            type={field.type ?? 'text'}
+            inputMode={field.inputMode}
+            placeholder={field.placeholder}
+            value={value[field.key]}
+            onChange={(e) => setValue((v) => ({ ...v, [field.key]: e.target.value }))}
+          />
+        </label>
+      ))}
+      {touched && !validation.ok && <p className="notice" role="alert">{validation.message}</p>}
+      <button type="submit" className="btn-primary">{submitLabel}</button>
+    </form>
+  )
+}

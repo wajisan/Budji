@@ -1,14 +1,11 @@
-FROM oven/bun:1
-
+FROM oven/bun:1 AS build
 WORKDIR /app
-
-COPY package.json ./
-RUN bun install
-
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 COPY . .
+RUN bun run build
 
-# Documentaire : le port réel = variable d’environnement PORT (voir .env.example).
-ENV PORT=9012
-EXPOSE 9012
-
-CMD ["bun", "run", "dev"]
+FROM nginx:1.27-alpine
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist /usr/share/nginx/html
+EXPOSE 80
