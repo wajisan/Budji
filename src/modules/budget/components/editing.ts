@@ -1,4 +1,4 @@
 import type { LineType } from '../model/types'
 
-/** Ce qui est ouvert en édition : les lignes d'un dossier (avec une ligne neuve de la sorte `add`), ou le dossier lui-même. */
-export type Editing = { id: string; mode: 'lines'; add?: LineType } | { id: string; mode: 'folder' } | null
+/** Ce qui est ouvert en édition : une seule ligne (nouvelle, de la sorte `add`, sans `index`), ou le dossier lui-même. */
+export type Editing = { id: string; mode: 'line'; index?: number; add?: LineType } | { id: string; mode: 'folder' } | null

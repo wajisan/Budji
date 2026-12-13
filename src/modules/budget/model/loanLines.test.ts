@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { monthPayment } from '../../loans'
-import { balance, fromDrafts, toDraft } from './bills'
+import { balance, fromDraft, toDraft } from './bills'
 import { resolveMonth } from './resolve'
 import { readNotebooks } from './storage'
 import type { Bill, Notebook } from './types'
@@ -30,7 +30,7 @@ describe('lignes liées à un crédit', () => {
   })
 
   it('garde le lien à l’enregistrement et à la relecture, même sans libellé', () => {
-    expect(fromDrafts([toDraft(line)])).toEqual([line])
+    expect([fromDraft(toDraft(line))]).toEqual([line])
     expect(readNotebooks([car])[0].bills).toEqual([line])
   })
 })

@@ -2,12 +2,6 @@
 
 
 
-.ledger-edit { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.ledger-edit li { display: grid; grid-template-columns: minmax(0, 1fr) 140px 44px; gap: 8px; align-items: center; }
-.ledger-edit .amount { text-align: right; }
-.ledger-edit-meta { grid-column: 1 / 3; display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 8px; }
-.ledger-edit-meta .text-in { height: 40px; font-size: 14px; font-weight: 500; }
-.ledger-edit li + li { padding-top: 8px; border-top: 1px solid var(--line); }
 
 /* Vue large : arborescence dans la barre latérale, détail à droite. */
 
@@ -32,10 +26,8 @@
 
 
 /* Lignes au TJM. */
-.ledger-charges { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 8px; align-items: center; }
 .month-picker { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 16px; font-weight: 600; }
 .folder-calendar { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 460px; }
-.ledger-loan { grid-column: 1 / -1; }
 
 /* Aperçu du mois. */
 .app.wide .screen:has(.apercu) > * { max-width: 1000px; }
@@ -55,9 +47,6 @@
 [data-shade='2'] { background: var(--line-strong); }
 [data-shade='3'] { background: var(--fill); box-shadow: inset 0 0 0 1px var(--line-strong); }
 
-.section-total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.section-total h2, .section-total h3 { margin: 0; font-size: 18px; }
-.section-total.small h3 { font-size: 13px; color: var(--ink); }
 
 .lines { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; overflow: clip; border: 1px solid var(--line); border-radius: 12px; font-size: 14px; text-align: left; }
 .lines th, .lines td { padding: 12px 16px; border-bottom: 1px solid var(--line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -66,10 +55,7 @@
 .lines thead th { font-size: 12px; font-weight: 600; text-align: left; color: var(--ink-2); background: var(--fill-2); }
 .lines thead th:last-child { text-align: right; }
 .lines tbody th { font-weight: 500; text-align: left; }
-.lines tbody th button { max-width: 100%; padding: 0; border: 0; background: transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lines tbody td:not(:last-child) { color: var(--ink-2); }
-.lines tbody tr { cursor: pointer; }
-.lines tbody tr:hover { background: var(--fill-2); }
 .lines tbody tr:last-child > * { border-bottom: 0; }
 
 .add-menu { position: relative; }
@@ -129,13 +115,21 @@
 .entity-new .entity-avatar { background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--ink-2); }
 .entity-edit { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border: 0; border-radius: 15px; background: var(--bg); color: var(--ink-2); display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1px var(--line); }
 
-/* Aperçu : un tableau par sous-dossier. */
+/* Aperçu : les lignes du dossier, puis un bloc cliquable par sous-dossier. */
+.line-name { display: inline-flex; max-width: 100%; align-items: center; gap: 8px; }
+.lines.editable tbody tr { cursor: pointer; }
+.lines.editable tbody tr:hover { background: var(--fill-2); }
+.lines tbody tr[data-over] { background: var(--fill); }
+.subfolder { display: flex; flex-direction: column; gap: 10px; padding: 8px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; }
+.subfolder:hover { background: var(--fill-2); box-shadow: inset 0 0 0 1px var(--ink); }
+.subfolder[data-over], .folder[data-over] { background: var(--fill); box-shadow: inset 0 0 0 2px var(--ink); }
+.subfolder-head { display: flex; align-items: center; gap: 8px; padding-right: 10px; }
+.subfolder-head h2 { flex: 1 1 auto; display: flex; min-width: 0; margin: 0; font-size: 18px; }
+.subfolder .lines { background: var(--bg); }
+.subfolder > .muted { margin: 0; padding: 0 10px 8px; }
 .folder-head { flex-wrap: wrap; }
 .folder-head .label { flex: 1 1 auto; }
-.section-total h2 { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .title-link { padding: 0; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.title-link:hover { text-decoration: underline; text-underline-offset: 3px; }
-.lines tbody th button { display: inline-flex; align-items: center; gap: 8px; }
 .lines .tag { font-weight: 600; color: var(--ink-2); }
 .lines tr[data-excluded] > * { color: var(--ink-3); }
 @media (max-width: 640px) {

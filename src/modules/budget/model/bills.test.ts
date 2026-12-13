@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { balance, fromDrafts, sideOf, sideTotal, toBill, toDraft } from './bills'
+import { balance, fromDraft, sideOf, sideTotal, toBill, toDraft } from './bills'
 import { readNotebooks } from './storage'
 import { grandTotal } from './tree'
 
@@ -11,11 +11,11 @@ describe('lignes de budget', () => {
     expect(sideOf({ label: '', value: 0, kind: 'expense' })).toBe('expense')
   })
 
-  it('mêle revenus et dépenses dans l’ordre saisi et abandonne les lignes vides', () => {
+  it('mêle revenus et dépenses dans l’ordre saisi ', () => {
     const bills = [{ label: 'Salaire', value: 2000 }, { label: 'Loyer', value: -800 }]
     const drafts = bills.map(toDraft)
     drafts[1].amount = '900'
-    const next = fromDrafts([...drafts, { type: 'expense', label: '', amount: '' }])
+    const next = drafts.map(fromDraft)
     expect(next).toEqual([{ label: 'Salaire', value: 2000 }, { label: 'Loyer', value: -900 }])
     expect(balance(next)).toBe(1100)
     expect(sideTotal(next, 'expense')).toBe(900)

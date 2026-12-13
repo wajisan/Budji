@@ -1,25 +1,29 @@
-import { useState } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { fmtAmount, fmtSigned } from '../../../shared/lib/format'
 import { useDesktop } from '../../../shared/lib/useMediaQuery'
-import { PencilIcon } from '../../../shared/ui/Icons'
+import { ChevronDown, ChevronRight, PencilIcon } from '../../../shared/ui/Icons'
 import { Logo } from '../../../shared/ui/Logo'
 import { Screen } from '../../../shared/ui/Screen'
 import { useMonth, type MonthView } from '../../cra'
 import { addNotebook, toggleCounted } from '../model/actions'
 import { automaticTotal, daysInMonth, debitSchedule, nextDebit, type Debit } from '../model/debits'
-import { overview, type OverviewRow, type OverviewTable } from '../model/overview'
+import { overview, type OverviewLine, type OverviewRow, type OverviewTable } from '../model/overview'
 import { folderPath, useEntityId, useEntityResolved, useEntityStored } from '../model/useEntity'
 import { AddMenu, type AddChoice } from './AddMenu'
 import { billName, dailyDetail } from './billText'
+import { dragLine, useDropTarget } from './drag'
 import type { Editing } from './editing'
-import { LedgerSheet } from './LedgerSheet'
+import { LineSheet } from './LineSheet'
 import { MonthPicker } from './MonthPicker'
 import { NotebookSheet } from './NotebookSheet'
 import { OverviewSummary } from './Overview'
 import '../budget.css'
 
-/** Aperçu du mois d'un dossier (`?dossier=`, la racine de l'entité par défaut) : ses lignes, puis un tableau par sous-dossier. */
+/**
+ * Aperçu du mois d'un dossier (`?dossier=`, la racine de l'entité par défaut) : ses lignes, puis un tableau par
+ * sous-dossier, replié de base, qui ouvre l'aperçu de ce sous-dossier.
+ */
 export function ApercuScreen() {
   const desktop = useDesktop()
   const entity = useEntityId()
@@ -30,6 +34,8 @@ export function ApercuScreen() {
   const stored = useEntityStored()
   const shown = useEntityResolved(view)
   const [editing, setEditing] = useState<Editing>(null)
+  const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set())
+  const drop = useDropTarget()
   const folder = shown.find((n) => n.id === params.get('dossier')) ?? shown[0]
   if (!folder) return null
 
@@ -41,13 +47,19 @@ export function ApercuScreen() {
 
   const add = (choice: AddChoice) => {
     if (choice === 'folder') setEditing({ id: addNotebook(folder.id).id, mode: 'folder' })
-    else setEditing({ id: folder.id, mode: 'lines', add: choice })
+    else setEditing({ id: folder.id, mode: 'line', add: choice })
   }
-  const openRow = (row: OverviewRow) => {
-    if (row.folder) navigate(folderPath(entity, row.folder.id))
-    else if (row.line.bill.linked?.name) navigate(`/e/${entity}/credits/${row.line.bill.linked.id}`, { state: { back: here } })
-    else setEditing({ id: row.line.folder.id, mode: 'lines' })
+  const openLine = ({ folder: owner, index, bill }: OverviewLine) => {
+    if (bill.linked?.name) navigate(`/e/${entity}/credits/${bill.linked.id}`, { state: { back: here } })
+    else setEditing({ id: owner.id, mode: 'line', index })
   }
+  const toggle = (id: string) =>
+    setUnfolded((previous) => {
+      const next = new Set(previous)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+  const [own, ...subfolders] = data.tables
 
   return (
     <Screen
@@ -77,14 +89,20 @@ export function ApercuScreen() {
 
         <OverviewSummary data={data} automatic={automaticTotal(debits)} next={<NextDebit debit={nextDebit(debits, view)} view={view} />} />
 
-        {data.tables.map((table, index) => (
-          <LinesTable
+        {own.rows.length > 0 ? (
+          <LinesTable rows={own.rows} label={`Lignes de ${folder.name || 'Sans titre'}`} onOpen={openLine} />
+        ) : (
+          subfolders.length === 0 && <p className="muted">Aucune ligne : ajoute une dépense, un revenu ou un crédit avec +.</p>
+        )}
+
+        {subfolders.map((table) => (
+          <SubfolderTable
             key={table.folder.id}
             table={table}
-            own={index === 0}
-            empty={data.tables.length === 1}
-            onOpen={openRow}
-            onTitle={() => navigate(folderPath(entity, table.folder.id))}
+            open={unfolded.has(table.folder.id)}
+            drop={drop}
+            onToggle={() => toggle(table.folder.id)}
+            onOpen={() => navigate(folderPath(entity, table.folder.id))}
           />
         ))}
 
@@ -93,69 +111,98 @@ export function ApercuScreen() {
         )}
       </div>
 
-      {open && editing?.mode === 'lines' && <LedgerSheet notebook={open} add={editing.add} onClose={() => setEditing(null)} />}
+      {open && editing?.mode === 'line' && <LineSheet notebook={open} index={editing.index} add={editing.add} onClose={() => setEditing(null)} />}
       {open && editing?.mode === 'folder' && <NotebookSheet notebook={open} onClose={() => setEditing(null)} />}
     </Screen>
   )
 }
 
-type TableProps = {
+type SubfolderProps = {
   table: OverviewTable
-  /** Les lignes propres au dossier affiché (premier tableau). */
-  own: boolean
-  /** Rien d'autre à montrer : le tableau vide l'explique. */
-  empty: boolean
-  onOpen: (row: OverviewRow) => void
-  onTitle: () => void
+  open: boolean
+  drop: ReturnType<typeof useDropTarget>
+  onToggle: () => void
+  onOpen: () => void
 }
 
-function LinesTable({ table, own, empty, onOpen, onTitle }: TableProps) {
-  if (own && table.rows.length === 0 && !empty) return null
+/** Un sous-dossier : tout le bloc ouvre son aperçu, ses lignes ne se cliquent pas. */
+function SubfolderTable({ table, open, drop, onToggle, onOpen }: SubfolderProps) {
   const name = table.folder.name || 'Sans titre'
   return (
-    <section className="col" style={{ gap: 10 }} aria-label={name}>
-      <div className="section-total">
-        {own ? (
-          <h2>Lignes</h2>
-        ) : (
-          <h2>
-            <button type="button" className="title-link" onClick={onTitle}>{name}</button>
-            {!table.folder.countMe && <span className="tag">Exclu</span>}
-          </h2>
-        )}
+    <section className="subfolder" aria-label={name} onClick={onOpen} {...drop(table.folder.id)}>
+      <div className="subfolder-head">
+        <button
+          type="button"
+          className="icon-btn"
+          aria-expanded={open}
+          aria-label={`Lignes de ${name}`}
+          onClick={(event) => {
+            event.stopPropagation()
+            onToggle()
+          }}
+        >
+          {open ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+        </button>
+        <h2>
+          <button type="button" className="title-link">{name}</button>
+        </h2>
+        {!table.folder.countMe && <span className="tag">Exclu</span>}
         <b className="num">{fmtSigned(table.total)} €</b>
       </div>
-      {table.rows.length === 0 ? (
-        <p className="muted">{own ? 'Aucune ligne : ajoute une dépense, un revenu ou un crédit avec +.' : 'Dossier vide.'}</p>
-      ) : (
-        <table className="lines">
-          <thead>
-            <tr>
-              <th scope="col">Nom</th>
-              <th scope="col" className="opt">Détail</th>
-              <th scope="col" className="opt">Le</th>
-              <th scope="col">Montant</th>
-            </tr>
-          </thead>
-          <tbody>
-            {table.rows.map((row, index) => (
-              <tr key={index} onClick={() => onOpen(row)} data-excluded={(row.folder && !row.folder.countMe) || undefined}>
-                <th scope="row">
-                  <button type="button">
-                    {row.folder ? row.folder.name || 'Sans titre' : billName(row.line.bill)}
-                    {row.folder && <span className="tag">Dossier</span>}
-                    {row.line?.bill.linked && <span className="tag">Crédit</span>}
-                  </button>
-                </th>
-                <td className="opt">{detail(row)}</td>
-                <td className="opt">{row.line?.bill.day ? `${row.line.bill.day} du mois` : '—'}</td>
-                <td className="num">{fmtSigned(row.folder ? row.total : row.line.amount)} €</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      {open && (table.rows.length === 0 ? <p className="muted">Dossier vide.</p> : <LinesTable rows={table.rows} label={`Lignes de ${name}`} drop={drop} />)}
     </section>
+  )
+}
+
+type LinesProps = {
+  rows: OverviewRow[]
+  label: string
+  /** Absent : lignes en lecture seule (dans un sous-dossier). */
+  onOpen?: (line: OverviewLine) => void
+  /** Les sous-sous-dossiers affichés acceptent aussi une ligne. */
+  drop?: ReturnType<typeof useDropTarget>
+}
+
+function LinesTable({ rows, label, onOpen, drop }: LinesProps) {
+  return (
+    <table className={onOpen ? 'lines editable' : 'lines'} aria-label={label}>
+      <thead>
+        <tr>
+          <th scope="col">Nom</th>
+          <th scope="col" className="opt">Détail</th>
+          <th scope="col" className="opt">Le</th>
+          <th scope="col">Montant</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row, index) => (
+          <tr
+            key={index}
+            data-excluded={(row.folder && !row.folder.countMe) || undefined}
+            {...(row.folder ? drop?.(row.folder.id) : undefined)}
+            {...(onOpen && row.line
+              ? {
+                  tabIndex: 0,
+                  onClick: () => onOpen(row.line),
+                  onKeyDown: (event: KeyboardEvent) => event.key === 'Enter' && onOpen(row.line),
+                  ...dragLine({ folder: row.line.folder.id, index: row.line.index }),
+                }
+              : undefined)}
+          >
+            <th scope="row">
+              <span className="line-name">
+                {row.folder ? row.folder.name || 'Sans titre' : billName(row.line.bill)}
+                {row.folder && <span className="tag">Dossier</span>}
+                {row.line?.bill.linked && <span className="tag">Crédit</span>}
+              </span>
+            </th>
+            <td className="opt">{detail(row)}</td>
+            <td className="opt">{row.line?.bill.day ? `${row.line.bill.day} du mois` : '—'}</td>
+            <td className="num">{fmtSigned(row.folder ? row.total : row.line.amount)} €</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
 

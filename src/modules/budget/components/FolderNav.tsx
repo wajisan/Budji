@@ -7,6 +7,7 @@ import { addNotebook } from '../model/actions'
 import { childrenOf, folderTotal } from '../model/tree'
 import type { Notebook } from '../model/types'
 import { folderPath, useEntityId, useEntityResolved, useEntityStored } from '../model/useEntity'
+import { useDropTarget } from './drag'
 import { NotebookSheet } from './NotebookSheet'
 import '../budget.css'
 
@@ -21,6 +22,7 @@ export function FolderNav() {
   const [params] = useSearchParams()
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
   const [created, setCreated] = useState<string | null>(null)
+  const drop = useDropTarget()
 
   const home = `/e/${entity}`
   const current = pathname === home ? (params.get('dossier') ?? entity) : undefined
@@ -50,7 +52,7 @@ export function FolderNav() {
     const nested = children.length + loans.length > 0
     return (
       <li key={folder.id}>
-        <div className={folder.countMe ? 'folder' : 'folder excluded'} data-current={folder.id === current || undefined} style={{ paddingLeft: depth * 12 }}>
+        <div className={folder.countMe ? 'folder' : 'folder excluded'} data-current={folder.id === current || undefined} style={{ paddingLeft: depth * 12 }} {...drop(folder.id)}>
           {nested ? (
             <button type="button" className="folder-toggle" aria-expanded={open} aria-label={`Contenu de ${name}`} onClick={() => toggle(folder.id)}>
               {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}

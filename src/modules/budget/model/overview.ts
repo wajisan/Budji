@@ -9,7 +9,7 @@ import type { Bill, Notebook } from './types'
  */
 
 /** `amount` : montant mensuel signé. */
-export type OverviewLine = { folder: Notebook; bill: Bill; amount: number }
+export type OverviewLine = { folder: Notebook; index: number; bill: Bill; amount: number }
 
 /** Ligne d'un tableau : une ligne du dossier, ou un sous-dossier résumé à son total. */
 export type OverviewRow = { line: OverviewLine; folder?: undefined } | { folder: Notebook; total: number; line?: undefined }
@@ -35,7 +35,7 @@ export type Overview = {
   excluded: Notebook[]
 }
 
-const lineOf = (folder: Notebook, bill: Bill): OverviewLine => ({ folder, bill, amount: round2(monthly(bill)) })
+const linesOf = (folder: Notebook): OverviewLine[] => folder.bills.map((bill, index) => ({ folder, index, bill, amount: round2(monthly(bill)) }))
 
 export function overview(all: readonly Notebook[], folderId?: string): Overview {
   const folder = all.find((n) => n.id === folderId) ?? all.find((n) => n.parentId === undefined) ?? all[0]
@@ -54,7 +54,7 @@ export function overview(all: readonly Notebook[], folderId?: string): Overview 
     folder,
     total: balance(folder.bills),
     expense: sideTotal(folder.bills, 'expense'),
-    rows: folder.bills.map((bill) => ({ line: lineOf(folder, bill) })),
+    rows: linesOf(folder).map((line) => ({ line })),
   }
   const tables = childrenOf(all, folder.id).map(
     (child): OverviewTable => ({
@@ -62,7 +62,7 @@ export function overview(all: readonly Notebook[], folderId?: string): Overview 
       total: folderTotal(all, child),
       expense: folderSideTotal(all, child, 'expense'),
       rows: [
-        ...child.bills.map((bill) => ({ line: lineOf(child, bill) })),
+        ...linesOf(child).map((line) => ({ line })),
         ...childrenOf(all, child.id).map((sub) => ({ folder: sub, total: folderTotal(all, sub) })),
       ],
     }),
@@ -72,7 +72,7 @@ export function overview(all: readonly Notebook[], folderId?: string): Overview 
     income: folderSideTotal(all, folder, 'income'),
     expense: folderSideTotal(all, folder, 'expense'),
     benefit: folderTotal(all, folder),
-    lines: folders.flatMap((f) => f.bills.map((bill) => lineOf(f, bill))),
+    lines: folders.flatMap(linesOf),
     tables: [own, ...tables],
     excluded,
   }

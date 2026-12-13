@@ -1,6 +1,6 @@
-import { fromDrafts, toBill } from './bills'
+import { fromDraft, toBill } from './bills'
 import type { EntityColor } from './colors'
-import { assignCalendars } from './freelance'
+import { moveLine, putLine, type LineRef } from './lines'
 import { detach, reparent } from './tree'
 import { createNotebook, notebooksStore } from './storage'
 import type { Bill, DraftBill, Notebook } from './types'
@@ -27,9 +27,17 @@ export function setColor(id: string, color: EntityColor | undefined): void {
   update(id, ({ color: _previous, ...n }) => (color ? { ...n, color } : n))
 }
 
-/** Remplace toutes les lignes d'un carnet par le brouillon édité. */
-export function saveBills(id: string, drafts: readonly DraftBill[]): void {
-  notebooksStore.set((all) => all.map((n) => (n.id === id ? { ...n, bills: assignCalendars(all, id, fromDrafts(drafts)) } : n)))
+/** Enregistre la saisie d'une ligne dans le dossier `to` ; sans `from`, c'est une nouvelle ligne. */
+export function saveLine(from: LineRef | undefined, draft: DraftBill, to: string): void {
+  notebooksStore.set((all) => putLine(all, from, fromDraft(draft), to))
+}
+
+export function removeLine({ folder, index }: LineRef): void {
+  update(folder, (n) => ({ ...n, bills: n.bills.filter((_, i) => i !== index) }))
+}
+
+export function dropLine(from: LineRef, to: string): void {
+  notebooksStore.set((all) => moveLine(all, from, to))
 }
 
 export function addBill(id: string, bill: Bill): void {

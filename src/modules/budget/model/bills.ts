@@ -98,8 +98,3 @@ export function isDraftEmpty(draft: DraftBill): boolean {
   const n = Number(draft.amount.replace(',', '.'))
   return draft.label.trim() === '' && (!Number.isFinite(n) || n === 0)
 }
-
-/** Lignes d'un carnet tirées du brouillon édité, dans son ordre ; les lignes vides sont abandonnées. */
-export function fromDrafts(drafts: readonly DraftBill[]): Bill[] {
-  return drafts.filter((d) => !isDraftEmpty(d)).map(fromDraft)
-}

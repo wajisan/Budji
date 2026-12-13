@@ -9,7 +9,7 @@ import { overview } from '../model/overview'
 import { useEntityId, useEntityResolved, useEntityStored } from '../model/useEntity'
 import { billName } from './billText'
 import type { Editing } from './editing'
-import { LedgerSheet } from './LedgerSheet'
+import { LineSheet } from './LineSheet'
 import { MonthPicker } from './MonthPicker'
 import { PrelevementForm } from './PrelevementForm'
 import '../budget.css'
@@ -27,7 +27,7 @@ export function PrelevementsScreen() {
   const edit = ({ line }: Debit) =>
     line.bill.linked?.name
       ? navigate(`/e/${entity}/credits/${line.bill.linked.id}`, { state: { back: `/e/${entity}/prelevements` } })
-      : setEditing({ id: line.folder.id, mode: 'lines' })
+      : setEditing({ id: line.folder.id, mode: 'line', index: line.index })
   const last = debits.at(-1)?.after ?? 0
   const desktop = useDesktop()
   const month = <MonthPicker view={view} onChange={setView} />
@@ -81,7 +81,7 @@ export function PrelevementsScreen() {
         </div>
       </div>
 
-      {open && <LedgerSheet notebook={open} onClose={() => setEditing(null)} />}
+      {open && editing?.mode === 'line' && <LineSheet notebook={open} index={editing.index} onClose={() => setEditing(null)} />}
     </Screen>
   )
 }

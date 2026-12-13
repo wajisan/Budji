@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { balance, fromDrafts, toDraft } from './bills'
+import { balance, fromDraft, toDraft } from './bills'
 import { readNotebooks, savable } from './storage'
 import { detach, entityOf, rootOf, flatten, folderSideTotal, folderTotal, grandTotal, reparent } from './tree'
 import type { Notebook } from './types'
@@ -45,7 +45,7 @@ describe('dossiers', () => {
   it('garde l’ancienne catégorie à l’édition, sans l’afficher', () => {
     const bills = [{ label: 'Assurance', value: -70, category: 'Assurances', day: 5 }]
     expect(balance(bills)).toBe(-70)
-    expect(fromDrafts(bills.map(toDraft))).toEqual(bills)
+    expect(bills.map(toDraft).map(fromDraft)).toEqual(bills)
     expect(readNotebooks([{ id: 'v', name: 'V', countMe: true, bills }])[0].bills).toEqual(bills)
   })
 })
