@@ -2,7 +2,7 @@
 
 Outil de gestion perso pour freelance, entièrement dans le navigateur. Trois modules réunis dans une même app :
 
-- **Budget** : dossiers imbriqués (famille, perso, pro, véhicule…) de revenus et de dépenses par catégorie, au mois ou à l'année. Le reste de chaque sous-dossier compté remonte dans son parent. Sur grand écran, les dossiers et leur reste du mois sont dans la barre latérale. Une ligne freelance se calcule au TJM × jours travaillés de son calendrier, cotisations déduites. Une dépense peut reprendre la mensualité d'un crédit enregistré.
+- **Budget** : dossiers imbriqués (famille, perso, pro, véhicule…) de revenus et de dépenses par catégorie, au mois ou à l'année. Le reste de chaque sous-dossier compté remonte dans son parent. L'aperçu du mois donne le reste à vivre et la répartition des dépenses par dossier ; sur grand écran, les dossiers et leur reste du mois sont dans la barre latérale. Une ligne freelance se calcule au TJM × jours travaillés de son calendrier, cotisations déduites. Une dépense peut reprendre la mensualité d'un crédit enregistré.
 - **CRA** : jours travaillés et congés du mois, jours fériés français exclus.
 - **Crédits** : échéancier d'un prêt, progression, simulation de remboursement anticipé, export CSV.
 

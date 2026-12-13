@@ -9,6 +9,7 @@ import { groupByCategory, NO_CATEGORY } from '../model/categories'
 import { childrenOf, flatten, folderSideTotal, folderTotal } from '../model/tree'
 import type { LedgerSide, Notebook } from '../model/types'
 import type { Editing } from './editing'
+import { dailyDetail } from './billText'
 import { FolderCalendar } from './FolderCalendar'
 
 type Props = {
@@ -164,9 +165,6 @@ function FolderDetail({ notebooks, folder, calendarOpen, onTab, view, onViewChan
     </section>
   )
 }
-
-const dailyDetail = ({ tjm, days, charges }: { tjm: number; days: number; charges: number }) =>
-  `${fmtAmount(tjm)} € × ${days} j${charges ? ` − ${fmtAmount(charges)} %` : ''}`
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (

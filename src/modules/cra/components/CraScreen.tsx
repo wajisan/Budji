@@ -6,7 +6,7 @@ import { CraCalendar } from './CraCalendar'
 export function CraScreen() {
   const [view, setView] = useMonth()
   return (
-    <Screen title="CRA">
+    <Screen title="Calendrier">
       <CraCalendar calendarId={MAIN_CALENDAR} view={view} onViewChange={setView} />
     </Screen>
   )

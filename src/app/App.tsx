@@ -5,6 +5,7 @@ import { Layout } from './Layout'
 
 // Un fichier JS par module : seul le module ouvert est téléchargé.
 const BudgetScreen = lazy(() => import('../modules/budget').then((m) => ({ default: m.BudgetScreen })))
+const ApercuScreen = lazy(() => import('../modules/budget').then((m) => ({ default: m.ApercuScreen })))
 const CraScreen = lazy(() => import('../modules/cra').then((m) => ({ default: m.CraScreen })))
 const LoansScreen = lazy(() => import('../modules/loans').then((m) => ({ default: m.LoansScreen })))
 const LoanNewScreen = lazy(() => import('../modules/loans').then((m) => ({ default: m.LoanNewScreen })))
@@ -16,6 +17,7 @@ export function App() {
       <ConfirmProvider>
         <Routes>
           <Route element={<Layout />}>
+            <Route path="/" element={<ApercuScreen />} />
             <Route path="/budget" element={<BudgetScreen />} />
             <Route path="/cra" element={<CraScreen />} />
             <Route path="/credits" element={<LoansScreen />} />
@@ -25,7 +27,7 @@ export function App() {
             <Route path="/credits/nouveau" element={<LoanNewScreen />} />
             <Route path="/credits/:id" element={<LoanDetailScreen />} />
           </Route>
-          <Route path="*" element={<Navigate to="/budget" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </ConfirmProvider>
     </BrowserRouter>

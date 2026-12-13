@@ -2,8 +2,8 @@ const euro = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 0, maximumF
 const euroCents = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const euroRound = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
 
-/** 1 234,5 */
-export const fmtAmount = (n: number) => euro.format(n)
+/** 1 234 ou 1 234,50 : des centimes seulement quand il y en a. */
+export const fmtAmount = (n: number) => (Number.isInteger(round2(n)) ? euro : euroCents).format(n)
 /** 1 234,50 */
 export const fmtCents = (n: number) => euroCents.format(n)
 /** 1 235 (arrondi à l'euro supérieur, pour les grands montants affichés en gros) */

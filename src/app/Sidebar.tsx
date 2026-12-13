@@ -15,7 +15,7 @@ export function Sidebar({ tabs }: { tabs: { to: string; label: string; icon: Rea
       <nav className="side-views" aria-label="Sections">
         <span className="side-label">Vues</span>
         {tabs.map((tab) => (
-          <NavLink key={tab.to} to={tab.to}>
+          <NavLink key={tab.to} to={tab.to} end={tab.to === '/'}>
             {tab.icon}
             {tab.label}
           </NavLink>

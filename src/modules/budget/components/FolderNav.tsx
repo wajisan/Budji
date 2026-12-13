@@ -45,7 +45,7 @@ export function FolderNav() {
     const name = folder.name || 'Sans titre'
     return (
       <li key={folder.id}>
-        <div className={folder.countMe ? 'folder' : 'folder excluded'} data-current={folder.id === current || undefined} style={{ paddingLeft: depth * 16 }}>
+        <div className={folder.countMe ? 'folder' : 'folder excluded'} data-current={folder.id === current || undefined} style={{ paddingLeft: depth * 12 }}>
           {children.length > 0 ? (
             <button type="button" className="folder-toggle" aria-expanded={open} aria-label={`Sous-dossiers de ${name}`} onClick={() => toggle(folder.id)}>
               {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
@@ -73,7 +73,7 @@ export function FolderNav() {
         <PlusIcon size={16} /> Nouveau dossier
       </button>
       <div className="folders-total">
-        <span>Total restant par mois</span>
+        <span>Reste à vivre</span>
         <b className="num">{fmtSigned(grandTotal(notebooks))} €</b>
       </div>
       {opened && <NotebookSheet notebook={opened} onClose={() => setCreated(null)} />}

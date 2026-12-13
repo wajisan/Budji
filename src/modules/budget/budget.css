@@ -64,3 +64,46 @@
 .folder-calendar { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 460px; }
 .notebook-calendar { align-self: flex-start; margin-bottom: 12px; }
 .ledger-loan { grid-column: 1 / -1; }
+
+/* Aperçu du mois. */
+.app.wide .screen:has(.apercu) > * { max-width: 1000px; }
+.apercu { display: flex; flex-direction: column; gap: 40px; }
+.remaining { font-size: clamp(40px, 12vw, 64px); font-weight: 700; letter-spacing: -0.04em; line-height: 1; white-space: nowrap; }
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.figure { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); }
+.figure b { font-size: clamp(20px, 5.5vw, 26px); letter-spacing: -0.02em; white-space: nowrap; }
+
+.shares { display: flex; gap: 3px; height: 12px; border-radius: 6px; overflow: hidden; }
+.shares span { flex-basis: 0; min-width: 6px; }
+.shares-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; }
+.shares-legend li { display: flex; align-items: center; gap: 8px; }
+.shares-legend li span { width: 10px; height: 10px; border-radius: 3px; }
+[data-shade='0'] { background: var(--ink); }
+[data-shade='1'] { background: var(--ink-3); }
+[data-shade='2'] { background: var(--line-strong); }
+[data-shade='3'] { background: var(--fill); box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+.section-total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.section-total h2, .section-total h3 { margin: 0; font-size: 18px; }
+.section-total.small h3 { font-size: 13px; color: var(--ink); }
+
+.lines { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; overflow: clip; border: 1px solid var(--line); border-radius: 12px; font-size: 14px; text-align: left; }
+.lines th, .lines td { padding: 12px 16px; border-bottom: 1px solid var(--line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lines tr > :first-child { width: 34%; }
+.lines tr > :last-child { text-align: right; font-weight: 600; }
+.lines thead th { font-size: 12px; font-weight: 600; text-align: left; color: var(--ink-2); background: var(--fill-2); }
+.lines thead th:last-child { text-align: right; }
+.lines tbody th { font-weight: 500; text-align: left; }
+.lines tbody th button { max-width: 100%; padding: 0; border: 0; background: transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lines tbody td:not(:last-child) { color: var(--ink-2); }
+.lines tbody tr { cursor: pointer; }
+.lines tbody tr:hover { background: var(--fill-2); }
+.lines tbody tr:last-child > * { border-bottom: 0; }
+
+.add-menu { position: relative; }
+.add-button { background: var(--ink); color: var(--on-ink); }
+.add-backdrop { position: fixed; inset: 0; z-index: 4; }
+.add-panel { position: absolute; right: 0; top: 52px; z-index: 5; width: 280px; display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12); }
+.add-panel .text-in { height: 40px; font-size: 14px; }
+.add-item { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 0; border-radius: 8px; background: transparent; text-align: left; font-size: 14px; }
+.add-item:hover { background: var(--fill-2); }

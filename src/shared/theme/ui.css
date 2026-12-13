@@ -8,7 +8,7 @@
 .head-side h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .nav {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
   flex: 0 0 auto; height: var(--nav-h); padding: 6px 8px env(safe-area-inset-bottom);
   border-top: 1px solid var(--line); background: var(--bg);
 }
@@ -22,7 +22,7 @@
 .app.wide .screen .theme-btn { display: none; }
 .app.wide .fab { right: 32px; bottom: 32px; }
 
-.side { flex: 0 0 280px; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 28px; padding: 24px 16px; border-right: 1px solid var(--line); background: var(--fill-2); }
+.side { flex: 0 0 300px; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 28px; padding: 24px 16px; border-right: 1px solid var(--line); background: var(--fill-2); }
 .side-brand { display: flex; align-items: center; justify-content: space-between; padding-left: 10px; font-size: 20px; letter-spacing: -0.02em; }
 .side-label { padding: 0 10px 6px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
 .side-views { display: flex; flex-direction: column; gap: 2px; }
