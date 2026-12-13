@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { PlusIcon, TrashIcon } from '../../../shared/ui/Icons'
+import { loansStore } from '../../loans'
 import { Sheet } from '../../../shared/ui/Sheet'
 import { saveSide } from '../model/actions'
 import { billsOfSide, toDraft } from '../model/bills'
@@ -21,15 +22,23 @@ export function LedgerSheet({ notebook, side, category, onClose }: Props) {
   const blank: DraftBill = category ? { ...EMPTY, category } : EMPTY
   const [drafts, setDrafts] = useState<DraftBill[]>(() => [...billsOfSide(notebook.bills, side).map(toDraft), blank])
   const title = side === 'income' ? 'Revenus' : 'Dépenses'
+  const loans = loansStore.use()
+  const loanName = (id: string | undefined) => loans.find((loan) => loan.id === id)?.name
 
   const change = (index: number, patch: Partial<DraftBill>) =>
     setDrafts((all) => all.map((d, i) => (i === index ? { ...d, ...patch } : d)))
   // Choisir « Freelance » sur une ligne sans montant propose le TJM, et inversement.
-  const changeCategory = (index: number, draft: DraftBill, next: string | undefined) =>
-    change(index, next === 'Freelance' && !draft.amount ? { category: next, period: 'day' } : { category: next })
+  // De même, « Crédit » propose de reprendre la mensualité d'un prêt enregistré.
+  const changeCategory = (index: number, draft: DraftBill, next: string | undefined) => {
+    if (next === 'Freelance' && !draft.amount) change(index, { category: next, period: 'day' })
+    else if (next === 'Crédit' && !draft.amount && loans.length > 0) change(index, { category: next, period: 'loan', loan: loans[0].id })
+    else change(index, { category: next })
+  }
   const changePeriod = (index: number, draft: DraftBill, next: string) => {
-    const period = next === 'year' || next === 'day' ? next : undefined
-    change(index, period === 'day' && !draft.category ? { period, category: 'Freelance' } : { period })
+    const period = next === 'year' || next === 'day' || next === 'loan' ? next : undefined
+    if (period === 'day') change(index, { period, category: draft.category ?? 'Freelance' })
+    else if (period === 'loan') change(index, { period, amount: '', category: draft.category ?? 'Crédit', loan: draft.loan ?? loans[0]?.id })
+    else change(index, { period })
   }
   const remove = (index: number) => setDrafts((all) => all.filter((_, i) => i !== index))
   const save = () => {
@@ -47,8 +56,8 @@ export function LedgerSheet({ notebook, side, category, onClose }: Props) {
       <ul className="ledger-edit">
         {drafts.map((draft, index) => (
           <li key={index}>
-            <input className="text-in" placeholder="Libellé" aria-label="Libellé" value={draft.label} onChange={(e) => change(index, { label: e.target.value })} />
-            <input className="text-in amount" placeholder={draft.period === 'day' ? 'TJM' : '0'} aria-label={draft.period === 'day' ? 'TJM en euros' : 'Montant en euros'} inputMode="decimal" value={draft.amount} onChange={(e) => change(index, { amount: e.target.value })} />
+            <input className="text-in" placeholder={(draft.period === 'loan' && loanName(draft.loan)) || 'Libellé'} aria-label="Libellé" value={draft.label} onChange={(e) => change(index, { label: e.target.value })} />
+            <input className="text-in amount" disabled={draft.period === 'loan'} placeholder={draft.period === 'day' ? 'TJM' : draft.period === 'loan' ? 'Auto' : '0'} aria-label={draft.period === 'day' ? 'TJM en euros' : 'Montant en euros'} inputMode="decimal" value={draft.amount} onChange={(e) => change(index, { amount: e.target.value })} />
             <button type="button" className="icon-btn" aria-label="Supprimer la ligne" onClick={() => remove(index)}>
               <TrashIcon size={20} />
             </button>
@@ -61,7 +70,14 @@ export function LedgerSheet({ notebook, side, category, onClose }: Props) {
                 <option value="month">Par mois</option>
                 <option value="year">Par an</option>
                 {side === 'income' && <option value="day">TJM × jours</option>}
+                {side === 'expense' && (loans.length > 0 || draft.period === 'loan') && <option value="loan">Crédit lié</option>}
               </select>
+              {draft.period === 'loan' && (
+                <select className="text-in ledger-loan" aria-label="Crédit" value={draft.loan ?? ''} onChange={(e) => change(index, { loan: e.target.value })}>
+                  {!loanName(draft.loan) && <option value={draft.loan ?? ''}>Crédit supprimé</option>}
+                  {loans.map((loan) => <option key={loan.id} value={loan.id}>{loan.name}</option>)}
+                </select>
+              )}
               {draft.period === 'day' && (
                 <label className="ledger-charges">
                   <span className="small">Cotisations en % (facultatif)</span>

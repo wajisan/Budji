@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { balance, replaceSide, toDraft } from './bills'
-import { assignCalendars, resolveMonth } from './freelance'
+import { assignCalendars } from './freelance'
+import { resolveMonth, type MonthSources } from './resolve'
 import { readNotebooks } from './storage'
 import type { Notebook } from './types'
 
@@ -9,12 +10,14 @@ const notebook: Notebook = {
   bills: [{ label: 'Mission', value: 450, period: 'day', category: 'Freelance', calendar: 'main', charges: 25 }],
 }
 
+const days = (count: number): MonthSources => ({ daysOf: () => count, loanOf: () => undefined })
+
 describe('lignes au TJM', () => {
   it('chiffre le mois : TJM × jours, moins les cotisations', () => {
-    const [resolved] = resolveMonth([notebook], () => 20)
+    const [resolved] = resolveMonth([notebook], days(20))
     expect(balance(resolved.bills)).toBe(6750)
     expect(resolved.bills[0].daily).toEqual({ tjm: 450, days: 20, charges: 25, calendar: 'main' })
-    expect(balance(resolveMonth([notebook], () => 0)[0].bills)).toBe(0)
+    expect(balance(resolveMonth([notebook], days(0))[0].bills)).toBe(0)
   })
 
   it('garde le TJM à l’enregistrement et à la relecture', () => {

@@ -57,3 +57,4 @@
 .month-picker { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 16px; font-weight: 600; }
 .folder-calendar { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 460px; }
 .notebook-calendar { align-self: flex-start; margin-bottom: 12px; }
+.ledger-loan { grid-column: 1 / -1; }

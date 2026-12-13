@@ -70,6 +70,11 @@ function readBill(raw: unknown): Bill {
   if (value === 0 && (raw.kind === 'income' || raw.kind === 'expense')) bill.kind = raw.kind
   if (typeof raw.category === 'string' && raw.category) bill.category = raw.category
   if (raw.period === 'year' || raw.period === 'day') bill.period = raw.period
+  if (raw.period === 'loan' && typeof raw.loan === 'string' && raw.loan) {
+    bill.period = 'loan'
+    bill.loan = raw.loan
+    bill.kind = 'expense'
+  }
   if (bill.period === 'day') {
     if (typeof raw.calendar === 'string' && raw.calendar) bill.calendar = raw.calendar
     const charges = parseCharges(typeof raw.charges === 'number' ? raw.charges : undefined)

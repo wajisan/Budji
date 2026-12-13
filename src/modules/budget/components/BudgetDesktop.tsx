@@ -7,7 +7,6 @@ import type { MonthView } from '../../cra'
 import { toggleCounted } from '../model/actions'
 import { balance, monthly } from '../model/bills'
 import { groupByCategory, NO_CATEGORY } from '../model/categories'
-import { isDaily } from '../model/freelance'
 import { childrenOf, flatten, folderSideTotal, folderTotal, grandTotal } from '../model/tree'
 import type { LedgerSide, Notebook } from '../model/types'
 import type { Editing } from './editing'
@@ -69,7 +68,7 @@ export function BudgetDesktop({ notebooks, month, view, onViewChange, onEdit, on
         <FolderDetail
           notebooks={notebooks}
           folder={selected}
-          calendarOpen={params.get('vue') === 'calendrier' && selected.bills.some(isDaily)}
+          calendarOpen={params.get('vue') === 'calendrier' && selected.bills.some((bill) => bill.daily)}
           onTab={(tab) => setParams(tab === 'calendar' ? { dossier: selected.id, vue: 'calendrier' } : { dossier: selected.id }, { replace: true })}
           view={view}
           onViewChange={onViewChange}
@@ -110,7 +109,7 @@ function FolderDetail({ notebooks, folder, calendarOpen, onTab, view, onViewChan
         </button>
       </header>
 
-      {folder.bills.some(isDaily) && (
+      {folder.bills.some((bill) => bill.daily) && (
         <Segmented
           label="Vue du dossier"
           value={calendarOpen ? 'calendar' : 'budget'}
@@ -155,6 +154,7 @@ function FolderDetail({ notebooks, folder, calendarOpen, onTab, view, onViewChan
                       <span>{bill.label || (bill.daily ? 'Freelance' : '')}</span>
                       <span className="num">
                         {bill.daily && <em>{dailyDetail(bill.daily)} · </em>}
+                        {bill.linked?.name && <em>{bill.value === 0 ? 'rien ce mois-ci' : 'crédit'} · </em>}
                         {bill.period === 'year' && <em>{fmtAmount(Math.abs(bill.value))} €/an · </em>}
                         {fmtAmount(Math.abs(monthly(bill)))} €
                       </span>
