@@ -9,7 +9,7 @@ const ApercuScreen = lazy(() => import('../modules/budget').then((m) => ({ defau
 const PrelevementsScreen = lazy(() => import('../modules/budget').then((m) => ({ default: m.PrelevementsScreen })))
 const FreelanceScreen = lazy(() => import('../modules/budget').then((m) => ({ default: m.FreelanceScreen })))
 const LoansScreen = lazy(() => import('../modules/loans').then((m) => ({ default: m.LoansScreen })))
-const LoanNewScreen = lazy(() => import('../modules/loans').then((m) => ({ default: m.LoanNewScreen })))
+const LoanNewPage = lazy(() => import('./LoanNewPage').then((m) => ({ default: m.LoanNewPage })))
 const LoanDetailScreen = lazy(() => import('../modules/loans').then((m) => ({ default: m.LoanDetailScreen })))
 
 export function App() {
@@ -26,7 +26,7 @@ export function App() {
           </Route>
           {/* Écrans secondaires : sans onglets sur mobile. */}
           <Route element={<Layout bare />}>
-            <Route path="/credits/nouveau" element={<LoanNewScreen />} />
+            <Route path="/credits/nouveau" element={<LoanNewPage />} />
             <Route path="/credits/:id" element={<LoanDetailScreen />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

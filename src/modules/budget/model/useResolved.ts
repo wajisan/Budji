@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { craStore, monthWorkedDays, type MonthView } from '../../cra'
-import { loansStore, monthPayment } from '../../loans'
+import { loansStore, monthPayment, paymentDay } from '../../loans'
 import { resolveMonth } from './resolve'
 import { notebooksStore } from './storage'
 
@@ -16,7 +16,7 @@ export function useResolvedNotebooks(view: MonthView) {
         daysOf: (id) => monthWorkedDays(calendars, id, view),
         loanOf: (id) => {
           const loan = loans.find((l) => l.id === id)
-          return loan && { name: loan.name, payment: monthPayment(loan, view) }
+          return loan && { name: loan.name, payment: monthPayment(loan, view), day: paymentDay(loan) }
         },
       }),
     [notebooks, calendars, loans, view],

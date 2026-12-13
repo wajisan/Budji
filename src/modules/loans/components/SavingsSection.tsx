@@ -17,7 +17,7 @@ export function SavingsSection({ loan, report }: { loan: Loan; report: LoanRepor
   const clear = () => updateLoan(loan.id, { epargnActuelle: '', epargneMensuelle: '', epargneDateDebut: '' })
 
   return (
-    <Collapse title="Simuler un remboursement anticipé">
+    <Collapse title="Simuler avec mon épargne">
       {FIELDS.map((field) => (
         <label key={field.key} className="form-field">
           <span className="label">{field.label}</span>

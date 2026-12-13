@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { FolderOptions } from './FolderOptions'
 import { Link } from 'react-router'
 import { PlusIcon } from '../../../shared/ui/Icons'
 import { flatten } from '../model/tree'
@@ -35,9 +36,7 @@ export function AddMenu({ notebooks, onAdd }: Props) {
               <label className="form-field">
                 <span className="small">Dans le dossier</span>
                 <select className="text-in" value={target} onChange={(e) => setPicked(e.target.value)}>
-                  {rows.map(({ notebook, depth }) => (
-                    <option key={notebook.id} value={notebook.id}>{'  '.repeat(depth) + (notebook.name || 'Sans titre')}</option>
-                  ))}
+                  <FolderOptions rows={rows} />
                 </select>
               </label>
             )}

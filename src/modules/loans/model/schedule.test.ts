@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { monthPayment } from './payment'
 import { buildSchedule, monthlyPayment } from './schedule'
-import { currentRow, projectSavings, sumInterests } from './summary'
+import { currentRow, lumpSum, projectSavings, sumInterests } from './summary'
 import { validateLoanConfig } from './validation'
 
 const CONFIG = { credit: '100000', taux: '3', mois: '120', firstDate: '2026-01', mensualiteInput: '' }
@@ -36,5 +37,22 @@ describe('échéancier', () => {
     const row = rows[early.mois - 1]
     expect(projection.savings.get(early.mois)).toBeGreaterThanOrEqual(row.restant)
     expect(early.interestSaved).toBe(sumInterests(rows.slice(early.mois)))
+  })
+})
+
+describe('remboursement ponctuel et assurance', () => {
+  const loan = { credit: '1200', taux: '0', mois: '12', firstDate: '2026-01', mensualiteInput: '' }
+  const rows = buildSchedule(loan)
+
+  it('avance la fin du crédit à mensualité inchangée', () => {
+    const result = lumpSum(rows, rows[2], 0, 100, 400)
+    expect([result?.monthsSaved, result?.end?.getMonth()]).toEqual([4, 7])
+    expect(lumpSum(rows, rows[2], 0, 100, 5000)).toMatchObject({ monthsSaved: 10, end: undefined })
+    expect(lumpSum(rows, rows[2], 0, 100, 0)).toBeNull()
+  })
+
+  it('ajoute l’assurance à la mensualité du mois', () => {
+    expect(monthPayment({ ...loan, assurance: '12,5' }, { year: 2026, month: 0 })).toBe(112.5)
+    expect(monthPayment({ ...loan, assurance: '12,5' }, { year: 2027, month: 0 })).toBe(0)
   })
 })

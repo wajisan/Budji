@@ -26,3 +26,20 @@
 .schedule th:first-child, .schedule td:first-child { text-align: left; }
 .schedule tr.current td { font-weight: 700; }
 .schedule tr.early td { font-weight: 700; text-decoration: underline; }
+
+/* Détail et formulaire d'un crédit. */
+.app.wide .screen:has(.loan) > *, .app.wide .screen:has(.loan-form) > * { max-width: 1000px; }
+.loan { display: flex; flex-direction: column; gap: 32px; }
+.loan h2 { margin: 0; font-size: 18px; }
+.loan-range { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.loan-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.loan-card { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); }
+.loan-card b { font-size: 20px; }
+.schedule-actions h2 { flex: 1 1 auto; }
+.loan-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
+.app.wide .loan-form { grid-template-columns: minmax(0, 1fr) 340px; }
+.loan-figure { font-size: 40px; letter-spacing: -0.03em; line-height: 1.05; }
+.loan-sums { margin: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.loan-sums div { display: flex; justify-content: space-between; gap: 12px; }
+.loan-sums dt { color: var(--ink-2); }
+.loan-sums dd { margin: 0; font-weight: 600; }

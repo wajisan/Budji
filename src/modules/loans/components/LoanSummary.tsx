@@ -1,40 +1,47 @@
 import { fmtCeil, fmtCents, fmtDuration } from '../../../shared/lib/format'
+import { monthlyInsurance, paymentDay } from '../model/payment'
+import type { Loan } from '../model/types'
 import type { LoanReport } from '../model/useLoanReport'
+import { fmtMonthYear } from '../model/yearMonth'
 
-/** Somme et temps restants ; avec une épargne simulée, l'écart à combler avant de tout rembourser. */
-export function LoanSummary({ report }: { report: LoanReport }) {
-  const { current, early, savedNow } = report
+/** Capital restant dû, avancement et chiffres clés du crédit. */
+export function LoanSummary({ loan, report }: { loan: Loan; report: LoanReport }) {
+  const { current, rows } = report
   if (!current) return null
-  const withSavings = early !== null && savedNow !== null
-  const amount = withSavings ? Math.max(0, current.restant - savedNow) : report.remainingTotal
-  const months = withSavings ? Math.max(0, early.mois - current.mois) : current.restant <= 0 ? 0 : report.remainingMonths
+  const owed = report.remainingMonths === 0 ? 0 : current.restant + current.capital
+  const insurance = monthlyInsurance(loan)
+  const day = paymentDay(loan)
 
   return (
     <section className="col" style={{ gap: 20 }}>
       <div className="col" style={{ gap: 6 }}>
-        <div className="big"><b>{fmtCeil(amount)}</b><span>€</span></div>
-        <span className="muted">{withSavings ? 'Écart à combler' : 'Somme restante'} · {fmtDuration(months)}</span>
+        <div className="big"><b>{fmtCeil(owed)}</b><span>€ de capital restant dû</span></div>
       </div>
       <div className="col" style={{ gap: 8 }}>
         <div className="progress" role="progressbar" aria-label="Capital remboursé" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(report.repaid * 100)}>
           <span style={{ width: `${report.repaid * 100}%` }} />
         </div>
-        <span className="small">{Math.round(report.repaid * 100)} % du capital remboursé</span>
+        <div className="loan-range small">
+          <span>{Math.round(report.repaid * 100)} % remboursé · depuis {fmtMonthYear(rows[0].date)}</span>
+          <span>Fin : {fmtMonthYear(rows[rows.length - 1].date)}</span>
+        </div>
       </div>
-      <div className="stats">
-        <Stat label="Mensualité" value={`${fmtCents(current.total)} €`} />
-        <Stat label="Capital restant dû" value={`${fmtCeil(current.restant + current.capital)} €`} />
-        <Stat label="Intérêts restants" value={`${fmtCeil(report.remainingInterests)} €`} />
+      <div className="loan-cards">
+        <Card label="Mensualité" value={`${fmtCents(current.total + insurance)} €`} hint={day ? `prélevée le ${day}` : insurance > 0 ? 'assurance comprise' : 'hors assurance'} />
+        <Card label="Taux annuel" value={`${loan.taux} %`} hint="fixe" />
+        <Card label="Reste" value={fmtDuration(report.remainingMonths)} hint={`${report.remainingMonths} échéances sur ${rows.length}`} />
+        <Card label="Intérêts restants" value={`${fmtCeil(report.remainingInterests)} €`} hint={`${fmtCeil(report.totalInterests)} € au total`} />
       </div>
     </section>
   )
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Card({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
-    <div className="stat">
-      <b>{value}</b>
-      <span className="small">{label}</span>
+    <div className="loan-card">
+      <span className="label">{label}</span>
+      <b className="num">{value}</b>
+      <span className="small">{hint}</span>
     </div>
   )
 }

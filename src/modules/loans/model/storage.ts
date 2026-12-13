@@ -22,6 +22,8 @@ function readLoan(raw: unknown): Loan | null {
     mois: readString(raw.mois),
     firstDate: readString(raw.firstDate),
     mensualiteInput: readString(raw.mensualiteInput),
+    assurance: optional(raw.assurance),
+    jour: optional(raw.jour),
     epargnActuelle: optional(raw.epargnActuelle),
     epargneMensuelle: optional(raw.epargneMensuelle),
     epargneDateDebut: optional(raw.epargneDateDebut),

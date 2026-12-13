@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { FolderOptions } from './FolderOptions'
 import { fmtCents } from '../../../shared/lib/format'
 import { Screen } from '../../../shared/ui/Screen'
 import { Segmented } from '../../../shared/ui/Segmented'
@@ -116,9 +117,7 @@ function NewIncome() {
         <label className="form-field">
           <span className="label">Dossier</span>
           <select className="text-in" value={folder?.id} onChange={(e) => setPicked(e.target.value)}>
-            {rows.map(({ notebook, depth }) => (
-              <option key={notebook.id} value={notebook.id}>{'  '.repeat(depth) + (notebook.name || 'Sans titre')}</option>
-            ))}
+            <FolderOptions rows={rows} />
           </select>
         </label>
       )}

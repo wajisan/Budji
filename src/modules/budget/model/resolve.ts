@@ -10,7 +10,7 @@ export type MonthSources = {
   /** Jours travaillés d'un calendrier du CRA. */
   daysOf: (calendar: string) => number
   /** Nom et mensualité d'un crédit ; `undefined` s'il n'existe plus. */
-  loanOf: (id: string) => { name: string; payment: number } | undefined
+  loanOf: (id: string) => { name: string; payment: number; day?: number } | undefined
 }
 
 export const dependsOnMonth = (bill: Bill) => bill.period === 'day' ||
@@ -46,7 +46,8 @@ function resolveBill(bill: Bill, { month, daysOf, loanOf }: MonthSources): Bill 
     const { period: _period, loan: id, ...rest } = bill
     const loan = loanOf(id)
     const value = loan?.payment ? -loan.payment : 0
-    return { ...rest, label: bill.label || loan?.name || 'Crédit supprimé', value, kind: 'expense', linked: { id, name: loan?.name } }
+    const day = bill.day ?? loan?.day
+    return { ...rest, ...(day ? { day } : {}), label: bill.label || loan?.name || 'Crédit supprimé', value, kind: 'expense', linked: { id, name: loan?.name } }
   }
   return bill
 }

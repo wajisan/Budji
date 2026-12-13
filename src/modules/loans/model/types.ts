@@ -28,6 +28,10 @@ export type Loan = LoanConfig &
     id: string
     name: string
     createdAt: string
+    /** Assurance, en euros par mois, ajoutée à chaque mensualité. */
+    assurance?: string
+    /** Jour du mois du prélèvement (1 à 31). */
+    jour?: string
   }
 
 /** Une ligne de l'échéancier. */

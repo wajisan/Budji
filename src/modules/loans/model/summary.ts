@@ -71,3 +71,33 @@ export function projectSavings(rows: readonly ScheduleRow[], plan: SavingsPlan, 
   }
   return { savings, early: null }
 }
+
+export type LumpSum = {
+  /** Dernière échéance après le versement ; absente si le crédit est soldé. */
+  end?: Date
+  monthsSaved: number
+  interestSaved: number
+}
+
+/**
+ * Remboursement ponctuel avant l'échéance `current`, à mensualité inchangée : le crédit
+ * finit plus tôt. `rate` est le taux mensuel.
+ */
+export function lumpSum(rows: readonly ScheduleRow[], current: ScheduleRow | undefined, rate: number, payment: number, amount: number): LumpSum | null {
+  if (!current || !(amount > 0) || !(payment > 0)) return null
+  const left = remainingRows(rows, current)
+  let balance = round2(current.restant + current.capital - amount)
+  let interests = 0
+  let months = 0
+  while (balance > 0 && months < left.length) {
+    const interest = round2(balance * rate)
+    interests = round2(interests + interest)
+    balance = round2(balance + interest - payment)
+    months += 1
+  }
+  return {
+    end: months > 0 ? left[months - 1].date : undefined,
+    monthsSaved: left.length - months,
+    interestSaved: round2(sumInterests(left) - interests),
+  }
+}

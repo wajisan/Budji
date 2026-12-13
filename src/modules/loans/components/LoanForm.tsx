@@ -1,12 +1,14 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import type { LoanConfig } from '../model/types'
 import { validateLoanConfig } from '../model/validation'
+import { LoanPreview } from './LoanPreview'
 
-export type LoanFormValue = LoanConfig & { name: string }
+export type LoanFormValue = LoanConfig & { name: string; assurance: string; jour: string }
 
 type Props = {
   initial: LoanFormValue
   submitLabel: string
+  extra?: ReactNode
   onSubmit: (value: LoanFormValue) => void
 }
 
@@ -19,10 +21,12 @@ const FIELDS: { key: FieldKey; label: string; type?: 'month'; inputMode?: 'decim
   { key: 'mois', label: 'Durée (mois)', inputMode: 'numeric', placeholder: '300' },
   { key: 'firstDate', label: 'Première mensualité', type: 'month' },
   { key: 'mensualiteInput', label: 'Mensualité imposée (facultatif)', inputMode: 'decimal', placeholder: 'Calculée si vide' },
+  { key: 'assurance', label: 'Assurance (€ par mois, facultatif)', inputMode: 'decimal', placeholder: '0' },
+  { key: 'jour', label: 'Jour du prélèvement (facultatif)', inputMode: 'numeric', placeholder: '1–31' },
 ]
 
 /** Saisie des paramètres d'un crédit ; n'enregistre rien tant que ce n'est pas valide. */
-export function LoanForm({ initial, submitLabel, onSubmit }: Props) {
+export function LoanForm({ initial, submitLabel, extra, onSubmit }: Props) {
   const [value, setValue] = useState(initial)
   const [touched, setTouched] = useState(false)
   const validation = useMemo(() => {
@@ -37,6 +41,7 @@ export function LoanForm({ initial, submitLabel, onSubmit }: Props) {
   }
 
   return (
+    <div className="loan-form">
     <form className="form" onSubmit={submit} noValidate>
       {FIELDS.map((field) => (
         <label key={field.key} className="form-field">
@@ -51,8 +56,11 @@ export function LoanForm({ initial, submitLabel, onSubmit }: Props) {
           />
         </label>
       ))}
+      {extra}
       {touched && !validation.ok && <p className="notice" role="alert">{validation.message}</p>}
       <button type="submit" className="btn-primary">{submitLabel}</button>
     </form>
+    <LoanPreview value={value} />
+    </div>
   )
 }

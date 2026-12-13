@@ -11,6 +11,7 @@ import { useLoanReport } from '../model/useLoanReport'
 import { LoanChart } from './LoanChart'
 import { LoanForm, type LoanFormValue } from './LoanForm'
 import { LoanSummary } from './LoanSummary'
+import { LumpSumSection } from './LumpSumSection'
 import { SavingsSection } from './SavingsSection'
 import { ScheduleSection } from './ScheduleSection'
 import '../loans.css'
@@ -50,12 +51,13 @@ function LoanDetail({ loan }: { loan: Loan }) {
       {report.rows.length === 0 ? (
         <p className="notice">Paramètres incomplets : modifiez le crédit pour calculer son échéancier.</p>
       ) : (
-        <>
-          <LoanSummary report={report} />
+        <div className="loan">
+          <LoanSummary loan={loan} report={report} />
           <LoanChart report={report} />
+          <ScheduleSection loan={loan} report={report} />
+          <LumpSumSection loan={loan} report={report} />
           <SavingsSection loan={loan} report={report} />
-          <ScheduleSection loanName={loan.name} report={report} />
-        </>
+        </div>
       )}
       {editing && (
         <Sheet title="Modifier le crédit" onClose={() => setEditing(false)}>
@@ -66,4 +68,13 @@ function LoanDetail({ loan }: { loan: Loan }) {
   )
 }
 
-const toFormValue = ({ name, credit, taux, mois, firstDate, mensualiteInput }: Loan): LoanFormValue => ({ name, credit, taux, mois, firstDate, mensualiteInput })
+const toFormValue = ({ name, credit, taux, mois, firstDate, mensualiteInput, assurance = '', jour = '' }: Loan): LoanFormValue => ({
+  name,
+  credit,
+  taux,
+  mois,
+  firstDate,
+  mensualiteInput,
+  assurance,
+  jour,
+})

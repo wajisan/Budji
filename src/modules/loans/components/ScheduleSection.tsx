@@ -1,32 +1,44 @@
 import { memo, useState } from 'react'
 import { fmtCents } from '../../../shared/lib/format'
-import { Collapse } from '../../../shared/ui/Collapse'
 import { DownloadIcon } from '../../../shared/ui/Icons'
 import { downloadScheduleCsv } from '../model/csv'
-import type { ScheduleRow } from '../model/types'
+import { monthlyInsurance } from '../model/payment'
+import type { Loan, ScheduleRow } from '../model/types'
 import type { LoanReport } from '../model/useLoanReport'
 import { fmtShortMonth } from '../model/yearMonth'
 
-/** Échéancier complet, mois passés masqués par défaut, exportable en CSV. */
-export function ScheduleSection({ loanName, report }: { loanName: string; report: LoanReport }) {
+/** Les prochaines échéances ; tout l'échéancier à la demande, exportable en CSV. */
+export function ScheduleSection({ loan, report }: { loan: Loan; report: LoanReport }) {
+  const [all, setAll] = useState(false)
   const [showPast, setShowPast] = useState(false)
-  const from = showPast ? 1 : (report.current?.mois ?? 1)
-  const rows = report.rows.filter((row) => row.mois >= from)
+  const current = report.current?.mois ?? 1
+  const from = all && showPast ? 1 : current
+  const rows = report.rows.filter((row) => row.mois >= from && (all || row.mois < current + 3))
+  const insurance = monthlyInsurance(loan)
 
   return (
-    <Collapse title="Échéancier">
+    <section className="col" style={{ gap: 12 }}>
       <div className="schedule-actions">
-        {(report.current?.mois ?? 1) > 1 && (
-          <button type="button" className="text-btn" onClick={() => setShowPast((v) => !v)}>
-            {showPast ? 'Masquer les mois passés' : 'Afficher les mois passés'}
-          </button>
-        )}
-        <button type="button" className="link-btn" onClick={() => downloadScheduleCsv(report.rows, loanName)}>
-          <DownloadIcon size={18} /> CSV
+        <h2>{all ? 'Échéancier' : 'Prochaines échéances'}</h2>
+        <button type="button" className="text-btn" onClick={() => setAll((v) => !v)}>
+          {all ? 'Réduire' : `Voir les ${report.rows.length}`}
         </button>
       </div>
+      {all && (
+        <div className="schedule-actions">
+          {current > 1 && (
+            <button type="button" className="text-btn" onClick={() => setShowPast((v) => !v)}>
+              {showPast ? 'Masquer les mois passés' : 'Afficher les mois passés'}
+            </button>
+          )}
+          <button type="button" className="link-btn" onClick={() => downloadScheduleCsv(report.rows, loan.name)}>
+            <DownloadIcon size={18} /> CSV
+          </button>
+        </div>
+      )}
       <ScheduleTable rows={rows} currentMois={report.current?.mois} earlyMois={report.early?.mois} />
-    </Collapse>
+      {insurance > 0 && <p className="small">Assurance de {fmtCents(insurance)} € par mois en plus de chaque échéance.</p>}
+    </section>
   )
 }
 

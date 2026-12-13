@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { FolderOptions } from './FolderOptions'
 import { monthLabel, type MonthView } from '../../cra'
 import { addBill, addNotebook } from '../model/actions'
 import { parseDay, toBill } from '../model/bills'
@@ -70,9 +71,7 @@ export function PrelevementForm({ notebooks, view }: { notebooks: readonly Noteb
         <label className="form-field">
           <span className="label">Dossier</span>
           <select className="text-in" value={folder?.id} onChange={(e) => setPicked(e.target.value)}>
-            {rows.map(({ notebook, depth }) => (
-              <option key={notebook.id} value={notebook.id}>{'  '.repeat(depth) + (notebook.name || 'Sans titre')}</option>
-            ))}
+            <FolderOptions rows={rows} />
           </select>
         </label>
       )}

@@ -40,6 +40,11 @@ export function setDailyRate(id: string, index: number, rate: string, charges: n
   }))
 }
 
+/** Dépense liée à un crédit : sa mensualité suivra le mois affiché. */
+export function addLoanLine(id: string, loan: string): void {
+  addBill(id, toBill('expense', '', 0, { category: 'Crédit', period: 'loan', loan }))
+}
+
 export function removeNotebook(id: string): void {
   notebooksStore.set((all) => detach(all, id))
 }
