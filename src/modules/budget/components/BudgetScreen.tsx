@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useDesktop } from '../../../shared/lib/useMediaQuery'
 import { ChevronRight, PlusIcon } from '../../../shared/ui/Icons'
+import { Logo } from '../../../shared/ui/Logo'
 import { Screen } from '../../../shared/ui/Screen'
 import { useMonth } from '../../cra'
 import { loansStore } from '../../loans'
@@ -41,7 +42,7 @@ export function BudgetScreen() {
   }
 
   return (
-    <Screen title={desktop ? 'Budget' : 'Budgets'} actions={desktop && monthly ? month : undefined}>
+    <Screen title={desktop ? 'Budget' : 'Budgets'} actions={desktop && monthly ? month : undefined} lead={desktop ? undefined : <Logo />}>
       {desktop ? (
         <BudgetDesktop notebooks={shown} view={view} onViewChange={setView} onEdit={setEditing} onAdd={add} />
       ) : (

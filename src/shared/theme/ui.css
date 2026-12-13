@@ -5,6 +5,7 @@
 .screen { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 56px 24px 104px; display: flex; flex-direction: column; gap: 28px; animation: fade-in 0.2s ease-out; }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .head-side { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.head-side .logo { margin-right: 6px; }
 .head-side h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .nav {
@@ -23,12 +24,20 @@
 .app.wide .fab { right: 32px; bottom: 32px; }
 
 .side { flex: 0 0 300px; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 28px; padding: 24px 16px; border-right: 1px solid var(--line); background: var(--fill-2); }
+.side-brand b { display: flex; align-items: center; gap: 10px; }
 .side-brand { display: flex; align-items: center; justify-content: space-between; padding-left: 10px; font-size: 20px; letter-spacing: -0.02em; }
 .side-label { padding: 0 10px 6px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
 .side-views { display: flex; flex-direction: column; gap: 2px; }
 .side-views a { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 8px; font-size: 14px; }
 .side-views a:hover { background: var(--fill); }
 .side-views a[aria-current='page'] { background: var(--fill); font-weight: 600; }
+
+/* Logo */
+.logo { flex: 0 0 auto; }
+.logo rect { fill: var(--bg); stroke: var(--line); stroke-width: 4; }
+.logo path { fill: none; stroke: var(--ink); stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
+.logo.draw path { stroke-dasharray: 1; animation: draw 1.6s cubic-bezier(0.6, 0, 0.3, 1) both; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 /* Texte */
 .big { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }

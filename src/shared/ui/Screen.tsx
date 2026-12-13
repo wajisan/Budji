@@ -7,12 +7,14 @@ type Props = {
   title: string
   /** Page secondaire : chemin de retour de la flèche. */
   back?: string
+  /** Devant le titre : la marque, sur l'écran d'accueil mobile. */
+  lead?: ReactNode
   /** Actions propres à l'écran, avant le bouton de thème. */
   actions?: ReactNode
   children?: ReactNode
 }
 
-export function Screen({ title, back, actions, children }: Props) {
+export function Screen({ title, back, lead, actions, children }: Props) {
   return (
     <main className="screen">
       <header className="head">
@@ -22,6 +24,7 @@ export function Screen({ title, back, actions, children }: Props) {
               <BackIcon size={24} />
             </Link>
           )}
+          {lead}
           <h1>{title}</h1>
         </div>
         <div className="head-side">

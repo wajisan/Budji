@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { NavLink } from 'react-router'
+import { Logo } from '../shared/ui/Logo'
 import { ThemeButton } from '../shared/ui/ThemeButton'
 
 // Chargée à part : seul le cadre large a besoin du module budget sur tous les écrans.
@@ -9,7 +10,10 @@ export function Sidebar({ tabs }: { tabs: { to: string; label: string; icon: Rea
   return (
     <aside className="side">
       <div className="side-brand">
-        <b>Budji</b>
+        <b>
+          <Logo />
+          Budji
+        </b>
         <ThemeButton />
       </div>
       <nav className="side-views" aria-label="Sections">
