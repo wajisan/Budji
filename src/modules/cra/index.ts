@@ -1,5 +1,4 @@
 /** Module CRA (ex-cranr) : jours travaillés et congés du mois. */
-export { CraScreen } from './components/CraScreen'
 export { CraCalendar } from './components/CraCalendar'
 export { craStore } from './model/storage'
 export { workedDays } from './model/days'

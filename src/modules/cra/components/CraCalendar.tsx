@@ -13,7 +13,7 @@ const MODES = [
 
 type Props = { calendarId: string; view: MonthView; onViewChange: (view: MonthView) => void }
 
-/** Compteur, pinceau et calendrier d'un mois ; utilisé par l'onglet CRA et par le budget. */
+/** Compteur, pinceau et calendrier d'un mois ; utilisé par les écrans du budget. */
 export function CraCalendar({ calendarId, view, onViewChange }: Props) {
   const cra = useCra(calendarId, view, onViewChange)
   return (

@@ -1,4 +1,4 @@
-import { replaceSide } from './bills'
+import { replaceSide, toBill } from './bills'
 import { assignCalendars } from './freelance'
 import { detach, reparent } from './tree'
 import { createNotebook, notebooksStore } from './storage'
@@ -30,6 +30,14 @@ export function saveSide(id: string, side: LedgerSide, drafts: readonly DraftBil
 
 export function addBill(id: string, bill: Bill): void {
   update(id, (n) => ({ ...n, bills: [...n.bills, bill] }))
+}
+
+/** Change le TJM et les cotisations de la ligne au TJM à cette position. */
+export function setDailyRate(id: string, index: number, rate: string, charges: number | undefined): void {
+  update(id, (n) => ({
+    ...n,
+    bills: n.bills.map((bill, i) => (i === index && bill.period === 'day' ? toBill('income', bill.label, rate, { ...bill, charges }) : bill)),
+  }))
 }
 
 export function removeNotebook(id: string): void {

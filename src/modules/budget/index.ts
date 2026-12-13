@@ -1,6 +1,7 @@
 /** Module budget (ex-Budji) : carnets de revenus et dépenses. */
 export { ApercuScreen } from './components/ApercuScreen'
 export { PrelevementsScreen } from './components/PrelevementsScreen'
+export { FreelanceScreen } from './components/FreelanceScreen'
 export { BudgetScreen } from './components/BudgetScreen'
 export { FolderNav } from './components/FolderNav'
 export { notebooksStore } from './model/storage'

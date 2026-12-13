@@ -7,7 +7,7 @@ import { Layout } from './Layout'
 const BudgetScreen = lazy(() => import('../modules/budget').then((m) => ({ default: m.BudgetScreen })))
 const ApercuScreen = lazy(() => import('../modules/budget').then((m) => ({ default: m.ApercuScreen })))
 const PrelevementsScreen = lazy(() => import('../modules/budget').then((m) => ({ default: m.PrelevementsScreen })))
-const CraScreen = lazy(() => import('../modules/cra').then((m) => ({ default: m.CraScreen })))
+const FreelanceScreen = lazy(() => import('../modules/budget').then((m) => ({ default: m.FreelanceScreen })))
 const LoansScreen = lazy(() => import('../modules/loans').then((m) => ({ default: m.LoansScreen })))
 const LoanNewScreen = lazy(() => import('../modules/loans').then((m) => ({ default: m.LoanNewScreen })))
 const LoanDetailScreen = lazy(() => import('../modules/loans').then((m) => ({ default: m.LoanDetailScreen })))
@@ -21,7 +21,7 @@ export function App() {
             <Route path="/" element={<ApercuScreen />} />
             <Route path="/prelevements" element={<PrelevementsScreen />} />
             <Route path="/budget" element={<BudgetScreen />} />
-            <Route path="/cra" element={<CraScreen />} />
+            <Route path="/cra" element={<FreelanceScreen />} />
             <Route path="/credits" element={<LoansScreen />} />
           </Route>
           {/* Écrans secondaires : sans onglets sur mobile. */}
