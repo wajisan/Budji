@@ -16,6 +16,7 @@ export const ChevronLeft = (p: P) => <Icon {...p}><path d="M15 6l-6 6 6 6" /></I
 export const ChevronRight = (p: P) => <Icon {...p}><path d="M9 6l6 6-6 6" /></Icon>
 export const ChevronDown = (p: P) => <Icon {...p}><path d="M6 9l6 6 6-6" /></Icon>
 export const PlusIcon = (p: P) => <Icon {...p} stroke={2.2}><path d="M12 5v14M5 12h14" /></Icon>
+export const FolderIcon = (p: P) => <Icon {...p}><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></Icon>
 export const PencilIcon = (p: P) => <Icon {...p}><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></Icon>
 export const TrashIcon = (p: P) => <Icon {...p}><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></Icon>
 export const CloseIcon = (p: P) => <Icon {...p} stroke={2}><path d="M6 6l12 12M18 6L6 18" /></Icon>

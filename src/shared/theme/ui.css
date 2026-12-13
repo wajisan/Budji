@@ -122,3 +122,9 @@
 .collapse-head svg { transition: transform 0.2s; }
 .collapse-head[aria-expanded='true'] svg { transform: rotate(180deg); }
 .collapse-body { padding-top: 16px; display: flex; flex-direction: column; gap: 16px; }
+
+.switch { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 8px; min-height: 36px; padding: 0; border: 0; background: transparent; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+.switch-track { position: relative; width: 40px; height: 24px; border-radius: 12px; background: var(--line-strong); transition: background 0.15s; }
+.switch-track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 9px; background: var(--bg); transition: transform 0.15s; }
+.switch[aria-checked='true'] .switch-track { background: var(--ink); }
+.switch[aria-checked='true'] .switch-track::after { transform: translateX(16px); }

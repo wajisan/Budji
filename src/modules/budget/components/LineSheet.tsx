@@ -5,6 +5,7 @@ import { isDraftEmpty, toDraft } from '../model/bills'
 import { flatten } from '../model/tree'
 import type { DraftBill, LineType, Notebook } from '../model/types'
 import { useEntityLoans, useEntityStored } from '../model/useEntity'
+import { AmountInput } from './AmountInput'
 import { FolderOptions } from './FolderOptions'
 
 type Props = {
@@ -17,14 +18,13 @@ type Props = {
 }
 
 const TYPES: { type: LineType; label: string }[] = [
-  { type: 'expense', label: 'Dépense' },
-  { type: 'income', label: 'Revenu' },
+  { type: 'amount', label: 'Montant par mois' },
   { type: 'day', label: 'Revenu au TJM' },
   { type: 'loan', label: 'Crédit' },
 ]
 
 /** Formulaire d'une seule ligne ; rien n'est enregistré avant « Enregistrer ». Tout est mensuel. */
-export function LineSheet({ notebook, index, add = 'expense', onClose }: Props) {
+export function LineSheet({ notebook, index, add = 'amount', onClose }: Props) {
   const bill = index === undefined ? undefined : notebook.bills[index]
   const from = bill ? { folder: notebook.id, index: index! } : undefined
   const [draft, setDraft] = useState<DraftBill>(() => (bill ? toDraft(bill) : { type: add, label: '', amount: '' }))
@@ -33,7 +33,6 @@ export function LineSheet({ notebook, index, add = 'expense', onClose }: Props) 
   const all = useEntityStored()
   const rows = all[0] ? [{ notebook: all[0], depth: 0 }, ...flatten(all, all[0].id, 1)] : []
   const loanName = loans.find((loan) => loan.id === draft.loan)?.name
-  const incoming = draft.type === 'income' || draft.type === 'day'
 
   const change = (patch: Partial<DraftBill>) => setDraft((d) => ({ ...d, ...patch }))
   const changeType = (type: LineType) => change(type === 'loan' ? { type, amount: '', loan: draft.loan ?? loans[0]?.id } : { type })
@@ -83,8 +82,12 @@ export function LineSheet({ notebook, index, add = 'expense', onClose }: Props) 
         </label>
         {draft.type !== 'loan' && (
           <label className="form-field">
-            <span className="label">{draft.type === 'day' ? 'TJM (€)' : 'Montant par mois (€)'}</span>
-            <input className="text-in" inputMode="decimal" placeholder="0" value={draft.amount} onChange={(e) => change({ amount: e.target.value })} />
+            <span className="label">{draft.type === 'day' ? 'TJM (€)' : 'Montant par mois (€), négatif pour une dépense'}</span>
+            {draft.type === 'day' ? (
+              <input className="text-in" inputMode="decimal" placeholder="0" value={draft.amount} onChange={(e) => change({ amount: e.target.value })} />
+            ) : (
+              <AmountInput value={draft.amount} onChange={(amount) => change({ amount })} />
+            )}
           </label>
         )}
         {draft.type === 'day' && (
@@ -94,7 +97,7 @@ export function LineSheet({ notebook, index, add = 'expense', onClose }: Props) 
           </label>
         )}
         <label className="form-field">
-          <span className="label">{incoming ? 'Reçu le (jour du mois)' : 'Prélevé le (jour du mois)'}</span>
+          <span className="label">Jour du mois (facultatif)</span>
           <input className="text-in" inputMode="numeric" placeholder="1–31" value={draft.day ?? ''} onChange={(e) => change({ day: e.target.value })} />
         </label>
         <label className="form-field">

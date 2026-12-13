@@ -53,13 +53,14 @@ export function toBill(side: LedgerSide, label: string, amount: number | string,
 }
 
 export function typeOf(bill: Bill): LineType {
-  if (bill.period === 'day') return 'day'
-  if (bill.period === 'loan') return 'loan'
-  return sideOf(bill)
+  return bill.period ?? 'amount'
 }
 
 export function toDraft(bill: Bill): DraftBill {
-  const draft: DraftBill = { type: typeOf(bill), label: bill.label, amount: bill.value === 0 ? '' : String(Math.abs(bill.value)) }
+  const type = typeOf(bill)
+  // Une dépense encore à 0 garde son signe : « -0 ».
+  const amount = bill.value === 0 ? (type === 'amount' && bill.kind === 'expense' ? '-0' : '') : String(bill.value)
+  const draft: DraftBill = { type, label: bill.label, amount }
   if (bill.category) draft.category = bill.category
   if (bill.calendar) draft.calendar = bill.calendar
   if (bill.charges) draft.charges = String(bill.charges)
@@ -69,11 +70,12 @@ export function toDraft(bill: Bill): DraftBill {
 }
 
 export function fromDraft(draft: DraftBill): Bill {
-  const side: LedgerSide = draft.type === 'income' || draft.type === 'day' ? 'income' : 'expense'
-  const period = draft.type === 'day' || draft.type === 'loan' ? draft.type : undefined
-  return toBill(side, draft.label.trim(), draft.amount, {
+  // Revenu et dépense ne diffèrent que par le signe saisi (le « − » typographique est accepté).
+  const negative = /^\s*[-−]/.test(draft.amount)
+  const side: LedgerSide = draft.type === 'loan' || (draft.type === 'amount' && negative) ? 'expense' : 'income'
+  return toBill(side, draft.label.trim(), draft.amount.replace(/[-−\s]/g, ''), {
     category: draft.category,
-    period,
+    period: draft.type === 'amount' ? undefined : draft.type,
     calendar: draft.calendar,
     charges: parseCharges(draft.charges),
     loan: draft.loan,
@@ -95,6 +97,6 @@ export function parseDay(input: string | number | undefined): number | undefined
 
 export function isDraftEmpty(draft: DraftBill): boolean {
   if (draft.type === 'loan' && draft.loan) return false
-  const n = Number(draft.amount.replace(',', '.'))
+  const n = Number(draft.amount.replace(',', '.').replace(/[-−\s]/g, ''))
   return draft.label.trim() === '' && (!Number.isFinite(n) || n === 0)
 }

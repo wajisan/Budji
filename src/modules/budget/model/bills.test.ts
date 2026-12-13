@@ -14,7 +14,7 @@ describe('lignes de budget', () => {
   it('mêle revenus et dépenses dans l’ordre saisi ', () => {
     const bills = [{ label: 'Salaire', value: 2000 }, { label: 'Loyer', value: -800 }]
     const drafts = bills.map(toDraft)
-    drafts[1].amount = '900'
+    drafts[1].amount = '-900'
     const next = drafts.map(fromDraft)
     expect(next).toEqual([{ label: 'Salaire', value: 2000 }, { label: 'Loyer', value: -900 }])
     expect(balance(next)).toBe(1100)
@@ -35,6 +35,12 @@ describe('lignes de budget', () => {
     expect(notebook.id).toBeTruthy()
     expect(notebook.bills).toEqual([{ label: 'X', value: 12 }])
     expect(readNotebooks(null).length).toBeGreaterThan(0)
+  })
+
+  it('tire revenu ou dépense du seul signe saisi', () => {
+    const line = (amount: string) => fromDraft({ type: 'amount', label: '', amount }).value
+    expect([line('1 200'), line('-50,5'), line('−8')]).toEqual([1200, -50.5, -8])
+    expect(fromDraft(toDraft({ label: 'À venir', value: 0, kind: 'expense' }))).toEqual({ label: 'À venir', value: 0, kind: 'expense' })
   })
 
   it('relit les anciennes lignes trimestrielles et annuelles en montant mensuel', () => {

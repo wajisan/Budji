@@ -41,13 +41,13 @@ export type Notebook = {
 }
 
 /** Sorte de ligne choisie à la saisie. */
-export type LineType = 'expense' | 'income' | 'day' | 'loan'
+export type LineType = 'amount' | 'day' | 'loan'
 
 /** Ligne en cours d'édition : le montant reste une chaîne tant que l'utilisateur tape. */
 export type DraftBill = {
   type: LineType
   label: string
-  /** Montant, ou TJM pour `day`. */
+  /** Montant signé (négatif : dépense), ou TJM pour `day`. */
   amount: string
   category?: string
   calendar?: string
