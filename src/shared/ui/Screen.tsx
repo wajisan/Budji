@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { themeStore, toggleTheme } from '../theme/theme'
-import { BackIcon, MoonIcon, SunIcon } from './Icons'
+import { BackIcon } from './Icons'
+import { ThemeButton } from './ThemeButton'
 
 type Props = {
   title: string
@@ -31,14 +31,5 @@ export function Screen({ title, back, actions, children }: Props) {
       </header>
       {children}
     </main>
-  )
-}
-
-function ThemeButton() {
-  const dark = themeStore.use() === 'dark'
-  return (
-    <button type="button" className="icon-btn" aria-label={dark ? 'Thème clair' : 'Thème sombre'} onClick={toggleTheme}>
-      {dark ? <SunIcon /> : <MoonIcon />}
-    </button>
   )
 }

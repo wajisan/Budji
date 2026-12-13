@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { fmtAmount, fmtSigned } from '../../../shared/lib/format'
 import { PencilIcon, PlusIcon } from '../../../shared/ui/Icons'
@@ -7,7 +6,7 @@ import type { MonthView } from '../../cra'
 import { toggleCounted } from '../model/actions'
 import { balance, monthly } from '../model/bills'
 import { groupByCategory, NO_CATEGORY } from '../model/categories'
-import { childrenOf, flatten, folderSideTotal, folderTotal, grandTotal } from '../model/tree'
+import { childrenOf, flatten, folderSideTotal, folderTotal } from '../model/tree'
 import type { LedgerSide, Notebook } from '../model/types'
 import type { Editing } from './editing'
 import { FolderCalendar } from './FolderCalendar'
@@ -15,8 +14,6 @@ import { FolderCalendar } from './FolderCalendar'
 type Props = {
   /** Carnets chiffrés pour le mois affiché. */
   notebooks: Notebook[]
-  /** Choix du mois, présent quand une ligne dépend de lui. */
-  month: ReactNode
   view: MonthView
   onViewChange: (view: MonthView) => void
   onEdit: (target: Editing) => void
@@ -28,8 +25,8 @@ const SIDES: { side: LedgerSide; title: string; add: string }[] = [
   { side: 'expense', title: 'Dépenses', add: 'Dépense' },
 ]
 
-/** Vue large : l'arborescence des dossiers à gauche, les blocs du dossier choisi à droite. */
-export function BudgetDesktop({ notebooks, month, view, onViewChange, onEdit, onAdd }: Props) {
+/** Vue large : les blocs du dossier choisi dans la barre latérale. */
+export function BudgetDesktop({ notebooks, view, onViewChange, onEdit, onAdd }: Props) {
   const [params, setParams] = useSearchParams()
   const rows = flatten(notebooks)
   const selected = notebooks.find((n) => n.id === params.get('dossier')) ?? rows[0]?.notebook
@@ -38,32 +35,6 @@ export function BudgetDesktop({ notebooks, month, view, onViewChange, onEdit, on
 
   return (
     <div className="budget-desktop">
-      <aside className="folders">
-        {month}
-        <div className="col" style={{ gap: 2 }}>
-          <span className="label">Total restant par mois</span>
-          <b className="folders-total num">{fmtSigned(grandTotal(notebooks))} €</b>
-        </div>
-        <nav className="col" aria-label="Dossiers">
-          {rows.map(({ notebook, depth }) => (
-            <button
-              key={notebook.id}
-              type="button"
-              className={notebook.countMe ? 'folder' : 'folder excluded'}
-              aria-current={notebook.id === selected?.id ? 'true' : undefined}
-              style={{ paddingLeft: 12 + depth * 18 }}
-              onClick={() => select(notebook.id)}
-            >
-              <span>{notebook.name || 'Sans titre'}</span>
-              <span className="num">{fmtSigned(folderTotal(notebooks, notebook))} €</span>
-            </button>
-          ))}
-        </nav>
-        <button type="button" className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => add()}>
-          <PlusIcon size={18} /> Dossier
-        </button>
-      </aside>
-
       {selected && (
         <FolderDetail
           notebooks={notebooks}

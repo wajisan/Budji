@@ -1,5 +1,6 @@
 /** Module budget (ex-Budji) : carnets de revenus et dépenses. */
 export { BudgetScreen } from './components/BudgetScreen'
+export { FolderNav } from './components/FolderNav'
 export { notebooksStore } from './model/storage'
 export { balance } from './model/bills'
 export { grandTotal, folderTotal } from './model/tree'

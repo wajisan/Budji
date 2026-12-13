@@ -1,7 +1,7 @@
 import { lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { ConfirmProvider } from '../shared/ui/ConfirmDialog'
-import { Layout, PlainLayout } from './Layout'
+import { Layout } from './Layout'
 
 // Un fichier JS par module : seul le module ouvert est téléchargé.
 const BudgetScreen = lazy(() => import('../modules/budget').then((m) => ({ default: m.BudgetScreen })))
@@ -20,8 +20,8 @@ export function App() {
             <Route path="/cra" element={<CraScreen />} />
             <Route path="/credits" element={<LoansScreen />} />
           </Route>
-          {/* Écrans secondaires : plein écran, sans barre de navigation. */}
-          <Route element={<PlainLayout />}>
+          {/* Écrans secondaires : sans onglets sur mobile. */}
+          <Route element={<Layout bare />}>
             <Route path="/credits/nouveau" element={<LoanNewScreen />} />
             <Route path="/credits/:id" element={<LoanDetailScreen />} />
           </Route>

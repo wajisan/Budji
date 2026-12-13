@@ -1,12 +1,37 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { currentMonth, sameMonth } from './dates'
 import type { MonthView } from './types'
 
-/** Mois affiché : non persisté, toujours le mois en cours à l'ouverture. */
+/**
+ * Mois affiché, commun à tous les écrans. Non persisté : `null` = mois en cours, celui
+ * de l'ouverture.
+ */
+let chosen: MonthView | null = null
+const listeners = new Set<() => void>()
+
+function choose(next: MonthView | null): void {
+  chosen = next && sameMonth(next, currentMonth()) ? null : next
+  listeners.forEach((listener) => listener())
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
 export function useMonth() {
-  const [view, setView] = useState<MonthView>(currentMonth)
-  useEffect(() => followCalendarMonth(() => setView(currentMonth())), [])
-  return [view, setView] as const
+  const picked = useSyncExternalStore(subscribe, () => chosen)
+  const [now, setNow] = useState(currentMonth)
+  useEffect(
+    () =>
+      followCalendarMonth(() => {
+        setNow(currentMonth())
+        choose(null)
+      }),
+    [],
+  )
+  const setView = useCallback((next: MonthView) => choose(next), [])
+  return [picked ?? now, setView] as const
 }
 
 // Une PWA peut rester en mémoire des semaines : au retour au premier plan, on suit le mois réel s'il a changé.

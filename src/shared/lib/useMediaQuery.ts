@@ -11,3 +11,6 @@ export function useMediaQuery(query: string): boolean {
   )
   return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches)
 }
+
+/** Cadre large : barre latérale à la place des onglets du bas. */
+export const useDesktop = () => useMediaQuery('(min-width: 900px)')
