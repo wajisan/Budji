@@ -1,119 +1,176 @@
 import { useState } from 'react'
-import { Link, Navigate } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { fmtAmount, fmtSigned } from '../../../shared/lib/format'
 import { useDesktop } from '../../../shared/lib/useMediaQuery'
+import { PencilIcon } from '../../../shared/ui/Icons'
+import { Logo } from '../../../shared/ui/Logo'
 import { Screen } from '../../../shared/ui/Screen'
 import { useMonth, type MonthView } from '../../cra'
-import { addNotebook } from '../model/actions'
+import { addNotebook, toggleCounted } from '../model/actions'
 import { automaticTotal, daysInMonth, debitSchedule, nextDebit, type Debit } from '../model/debits'
-import { overview, type OverviewLine } from '../model/overview'
-import { notebooksStore } from '../model/storage'
-import type { LedgerSide } from '../model/types'
-import { useResolvedNotebooks } from '../model/useResolved'
-import { AddMenu } from './AddMenu'
+import { overview, type OverviewRow, type OverviewTable } from '../model/overview'
+import { folderPath, useEntityId, useEntityResolved, useEntityStored } from '../model/useEntity'
+import { AddMenu, type AddChoice } from './AddMenu'
 import { billName, dailyDetail } from './billText'
 import type { Editing } from './editing'
 import { LedgerSheet } from './LedgerSheet'
 import { MonthPicker } from './MonthPicker'
+import { NotebookSheet } from './NotebookSheet'
 import { OverviewSummary } from './Overview'
 import '../budget.css'
 
-/** Accueil en vue large. Sur mobile, l'aperçu est en haut de l'écran Budgets. */
+/** Aperçu du mois d'un dossier (`?dossier=`, la racine de l'entité par défaut) : ses lignes, puis un tableau par sous-dossier. */
 export function ApercuScreen() {
   const desktop = useDesktop()
+  const entity = useEntityId()
+  const navigate = useNavigate()
+  const { pathname, search } = useLocation()
+  const [params] = useSearchParams()
   const [view, setView] = useMonth()
-  const stored = notebooksStore.use()
-  const shown = useResolvedNotebooks(view)
+  const stored = useEntityStored()
+  const shown = useEntityResolved(view)
   const [editing, setEditing] = useState<Editing>(null)
-  if (!desktop) return <Navigate to="/budget" replace />
+  const folder = shown.find((n) => n.id === params.get('dossier')) ?? shown[0]
+  if (!folder) return null
 
-  const data = overview(shown)
-  const debits = debitSchedule(data, daysInMonth(view))
-  const open = editing?.side ? stored.find((n) => n.id === editing.id) : undefined
-  const add = (side: LedgerSide, id: string | undefined) => setEditing({ id: id ?? addNotebook().id, side })
-  const edit = (line: OverviewLine, side: LedgerSide) => setEditing({ id: line.folder.id, side })
+  const data = overview(shown, folder.id)
+  const debits = debitSchedule(data.lines, daysInMonth(view))
+  const open = editing ? stored.find((n) => n.id === editing.id) : undefined
+  const root = folder.parentId === undefined
+  const here = pathname + search
+
+  const add = (choice: AddChoice) => {
+    if (choice === 'folder') setEditing({ id: addNotebook(folder.id).id, mode: 'folder' })
+    else setEditing({ id: folder.id, mode: 'lines', add: choice })
+  }
+  const openRow = (row: OverviewRow) => {
+    if (row.folder) navigate(folderPath(entity, row.folder.id))
+    else if (row.line.bill.linked?.name) navigate(`/e/${entity}/credits/${row.line.bill.linked.id}`, { state: { back: here } })
+    else setEditing({ id: row.line.folder.id, mode: 'lines' })
+  }
 
   return (
     <Screen
-      title="Aperçu du mois"
+      title={folder.name || 'Sans titre'}
+      back={root ? undefined : folderPath(entity, folder.parentId!)}
+      lead={root && !desktop ? <Link to="/" aria-label="Changer d'entité"><Logo /></Link> : undefined}
       actions={
         <>
-          <MonthPicker view={view} onChange={setView} />
-          <AddMenu notebooks={stored} onAdd={add} />
+          {desktop && <MonthPicker view={view} onChange={setView} />}
+          <AddMenu onAdd={add} loanTo={`/e/${entity}/credits/nouveau?dossier=${folder.id}`} />
         </>
       }
     >
       <div className="apercu">
+        {!desktop && <MonthPicker view={view} onChange={setView} />}
+        <div className="folder-head">
+          <span className="label">Aperçu du mois</span>
+          {!root && (
+            <button type="button" className="badge" aria-pressed={folder.countMe} onClick={() => toggleCounted(folder.id)}>
+              {folder.countMe ? 'Compté' : 'Exclu'}
+            </button>
+          )}
+          <button type="button" className="link-btn" onClick={() => setEditing({ id: folder.id, mode: 'folder' })}>
+            <PencilIcon size={16} /> Modifier
+          </button>
+        </div>
+
         <OverviewSummary data={data} automatic={automaticTotal(debits)} next={<NextDebit debit={nextDebit(debits, view)} view={view} />} />
 
-        <section className="col" style={{ gap: 12 }}>
-          <div className="section-total">
-            <h2>Revenus</h2>
-            <b className="num">+{fmtAmount(data.income)} €</b>
-          </div>
-          {data.incomeLines.length === 0 ? (
-            <p className="muted">Aucun revenu.</p>
-          ) : (
-            <Table
-              columns={['Nom', 'Dossier', 'Calcul']}
-              rows={data.incomeLines.map((line) => ({
-                line,
-                cells: [line.folder.name || 'Sans titre', incomeHow(line)],
-                amount: `+${fmtAmount(line.amount)} €`,
-              }))}
-              onEdit={(line) => edit(line, 'income')}
-            />
-          )}
-        </section>
-
-        <section className="col" style={{ gap: 16 }}>
-          <div className="section-total">
-            <h2>Dépenses</h2>
-            <b className="num">{fmtSigned(-data.expense)} €</b>
-          </div>
-          {data.expenseGroups.length === 0 && <p className="muted">Aucune dépense.</p>}
-          {data.expenseGroups.map((group) => (
-            <div key={group.folder.id} className="col" style={{ gap: 8 }}>
-              <div className="section-total small">
-                <h3>{group.folder.name || 'Sans titre'}</h3>
-                <span className="num">{fmtSigned(-group.total)} €</span>
-              </div>
-              <Table
-                columns={['Nom', 'Catégorie', 'Récurrence', 'Prélevé le']}
-                rows={group.lines.map((line) => ({
-                  line,
-                  cells: [line.bill.category ?? '—', expenseHow(line), line.bill.day ? `${line.bill.day} du mois` : '—'],
-                  amount: `${fmtSigned(-line.amount)} €`,
-                }))}
-                onEdit={(line) => edit(line, 'expense')}
-              />
-            </div>
-          ))}
-        </section>
+        {data.tables.map((table, index) => (
+          <LinesTable
+            key={table.folder.id}
+            table={table}
+            own={index === 0}
+            empty={data.tables.length === 1}
+            onOpen={openRow}
+            onTitle={() => navigate(folderPath(entity, table.folder.id))}
+          />
+        ))}
 
         {data.excluded.length > 0 && (
-          <p className="small">Exclus du total : {data.excluded.map((folder) => folder.name || 'Sans titre').join(', ')}.</p>
+          <p className="small">Exclus du total : {data.excluded.map((f) => f.name || 'Sans titre').join(', ')}.</p>
         )}
       </div>
 
-      {open && editing?.side && <LedgerSheet notebook={open} side={editing.side} onClose={() => setEditing(null)} />}
+      {open && editing?.mode === 'lines' && <LedgerSheet notebook={open} add={editing.add} onClose={() => setEditing(null)} />}
+      {open && editing?.mode === 'folder' && <NotebookSheet notebook={open} onClose={() => setEditing(null)} />}
     </Screen>
   )
 }
 
-const incomeHow = ({ bill }: OverviewLine) =>
-  bill.daily ? dailyDetail(bill.daily) : bill.period === 'year' ? `${fmtAmount(Math.abs(bill.value))} € par an` : 'Fixe'
+type TableProps = {
+  table: OverviewTable
+  /** Les lignes propres au dossier affiché (premier tableau). */
+  own: boolean
+  /** Rien d'autre à montrer : le tableau vide l'explique. */
+  empty: boolean
+  onOpen: (row: OverviewRow) => void
+  onTitle: () => void
+}
 
-const expenseHow = ({ bill, amount }: OverviewLine) => {
-  if (bill.linked) return !bill.linked.name ? 'Crédit supprimé' : amount === 0 ? 'Rien ce mois-ci' : 'Mensualité de crédit'
-  if (bill.scheduled) return `${fmtAmount(bill.scheduled.amount)} € par ${bill.scheduled.period === 'year' ? 'an' : 'trimestre'}`
-  if (bill.period === 'quarter') return `${fmtAmount(Math.abs(bill.value))} € par trimestre`
-  return bill.period === 'year' ? `${fmtAmount(Math.abs(bill.value))} € par an` : 'Mensuel'
+function LinesTable({ table, own, empty, onOpen, onTitle }: TableProps) {
+  if (own && table.rows.length === 0 && !empty) return null
+  const name = table.folder.name || 'Sans titre'
+  return (
+    <section className="col" style={{ gap: 10 }} aria-label={name}>
+      <div className="section-total">
+        {own ? (
+          <h2>Lignes</h2>
+        ) : (
+          <h2>
+            <button type="button" className="title-link" onClick={onTitle}>{name}</button>
+            {!table.folder.countMe && <span className="tag">Exclu</span>}
+          </h2>
+        )}
+        <b className="num">{fmtSigned(table.total)} €</b>
+      </div>
+      {table.rows.length === 0 ? (
+        <p className="muted">{own ? 'Aucune ligne : ajoute une dépense, un revenu ou un crédit avec +.' : 'Dossier vide.'}</p>
+      ) : (
+        <table className="lines">
+          <thead>
+            <tr>
+              <th scope="col">Nom</th>
+              <th scope="col" className="opt">Détail</th>
+              <th scope="col" className="opt">Le</th>
+              <th scope="col">Montant</th>
+            </tr>
+          </thead>
+          <tbody>
+            {table.rows.map((row, index) => (
+              <tr key={index} onClick={() => onOpen(row)} data-excluded={(row.folder && !row.folder.countMe) || undefined}>
+                <th scope="row">
+                  <button type="button">
+                    {row.folder ? row.folder.name || 'Sans titre' : billName(row.line.bill)}
+                    {row.folder && <span className="tag">Dossier</span>}
+                    {row.line?.bill.linked && <span className="tag">Crédit</span>}
+                  </button>
+                </th>
+                <td className="opt">{detail(row)}</td>
+                <td className="opt">{row.line?.bill.day ? `${row.line.bill.day} du mois` : '—'}</td>
+                <td className="num">{fmtSigned(row.folder ? row.total : row.line.amount)} €</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  )
+}
+
+function detail(row: OverviewRow): string {
+  if (row.folder) return row.folder.countMe ? 'Sous-dossier' : 'Sous-dossier, exclu'
+  const { bill, amount } = row.line
+  if (bill.daily) return dailyDetail(bill.daily)
+  if (bill.linked) return !bill.linked.name ? 'Crédit supprimé' : amount === 0 ? 'Rien ce mois-ci' : 'Mensualité'
+  return amount >= 0 ? 'Revenu' : 'Dépense'
 }
 
 function NextDebit({ debit, view }: { debit: Debit | undefined; view: MonthView }) {
+  const entity = useEntityId()
   return (
-    <Link to="/prelevements" className="figure">
+    <Link to={`/e/${entity}/prelevements`} className="figure">
       <span className="label">Prochain prélèvement</span>
       <b>{debit ? `Le ${debit.day} ${SHORT_MONTH.format(new Date(view.year, view.month, 1))}` : '—'}</b>
       <span className="small">{debit ? `${billName(debit.line.bill)} · ${fmtAmount(-debit.amount)} €` : 'Aucun prélèvement daté à venir'}</span>
@@ -122,29 +179,3 @@ function NextDebit({ debit, view }: { debit: Debit | undefined; view: MonthView 
 }
 
 const SHORT_MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' })
-
-type Row = { line: OverviewLine; cells: string[]; amount: string }
-
-function Table({ columns, rows, onEdit }: { columns: string[]; rows: Row[]; onEdit: (line: OverviewLine) => void }) {
-  return (
-    <table className="lines">
-      <thead>
-        <tr>
-          {columns.map((column) => <th key={column} scope="col">{column}</th>)}
-          <th scope="col">Montant</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map(({ line, cells, amount }, index) => (
-          <tr key={index} onClick={() => onEdit(line)}>
-            <th scope="row">
-              <button type="button">{billName(line.bill)}</button>
-            </th>
-            {cells.map((cell, i) => <td key={i}>{cell}</td>)}
-            <td className="num">{amount}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  )
-}

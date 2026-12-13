@@ -32,6 +32,8 @@ export type Loan = LoanConfig &
     assurance?: string
     /** Jour du mois du prélèvement (1 à 31). */
     jour?: string
+    /** Entité (dossier racine du budget) qui porte le crédit. Absent : crédit d'avant les entités. */
+    entity?: string
   }
 
 /** Une ligne de l'échéancier. */

@@ -6,16 +6,17 @@ import { Segmented } from '../../../shared/ui/Segmented'
 import { CraCalendar, MAIN_CALENDAR, monthLabel, useMonth, type MonthView } from '../../cra'
 import { addBill, addNotebook, setDailyRate } from '../model/actions'
 import { parseCharges, toBill } from '../model/bills'
+import { assignCalendars } from '../model/freelance'
 import { notebooksStore } from '../model/storage'
 import { flatten } from '../model/tree'
 import type { Bill, Notebook } from '../model/types'
-import { useResolvedNotebooks } from '../model/useResolved'
+import { useEntityId, useEntityResolved, useEntityStored } from '../model/useEntity'
 import '../budget.css'
 
 /** Freelance & CRA : les jours travaillés à gauche, le revenu du mois qu'ils donnent à droite. */
 export function FreelanceScreen() {
   const [view, setView] = useMonth()
-  const notebooks = useResolvedNotebooks(view)
+  const notebooks = useEntityResolved(view)
   const lines = flatten(notebooks).flatMap(({ notebook }) =>
     notebook.bills.flatMap((bill, index) => (bill.daily ? [{ folder: notebook, bill, daily: bill.daily, index }] : [])),
   )
@@ -91,20 +92,28 @@ function Income({ folder, index, bill, daily, view }: IncomeProps) {
   )
 }
 
-/** Aucune ligne au TJM : la créer d'ici, sur le calendrier principal. */
+/** Aucune ligne au TJM : la créer d'ici, dans l'entité ouverte. */
 function NewIncome() {
-  const rows = flatten(notebooksStore.use())
+  const entity = useEntityId()
+  const rows = flatten(useEntityStored())
   const [picked, setPicked] = useState('')
   const [rate, setRate] = useState('')
   const folder = rows.find((row) => row.notebook.id === picked)?.notebook ?? rows[0]?.notebook
-  const bill = toBill('income', '', rate, { category: 'Freelance', period: 'day', calendar: MAIN_CALENDAR })
+  const bill = toBill('income', '', rate, { period: 'day' })
 
   return (
     <form
       className="panel"
       onSubmit={(event) => {
         event.preventDefault()
-        if (bill.value > 0) addBill(folder?.id ?? addNotebook().id, bill)
+        if (bill.value <= 0) return
+        if (!folder) {
+          addBill(addNotebook(entity).id, bill)
+          return
+        }
+        // Le calendrier de l'onglet CRA ne va qu'à une ligne de tout le budget : on le donne ici.
+        const bills = assignCalendars(notebooksStore.get(), folder.id, [...folder.bills, bill])
+        addBill(folder.id, bills[bills.length - 1])
       }}
     >
       <h2>Revenu freelance</h2>

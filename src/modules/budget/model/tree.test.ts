@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { balance, replaceSide, toDraft } from './bills'
+import { balance, fromDrafts, toDraft } from './bills'
 import { readNotebooks, savable } from './storage'
-import { detach, flatten, folderSideTotal, folderTotal, grandTotal, reparent } from './tree'
+import { detach, entityOf, rootOf, flatten, folderSideTotal, folderTotal, grandTotal, reparent } from './tree'
 import type { Notebook } from './types'
 
 const folder = (id: string, value: number, parentId?: string, countMe = true): Notebook => ({
@@ -42,10 +42,28 @@ describe('dossiers', () => {
     expect(savable([empty])).toHaveLength(0)
   })
 
-  it('compte une ligne annuelle au douzième et garde catégorie et période à l’édition', () => {
-    const bills = [{ label: 'Assurance', value: -840, category: 'Assurances', period: 'year' as const }]
+  it('garde l’ancienne catégorie à l’édition, sans l’afficher', () => {
+    const bills = [{ label: 'Assurance', value: -70, category: 'Assurances', day: 5 }]
     expect(balance(bills)).toBe(-70)
-    expect(replaceSide(bills, 'expense', bills.map(toDraft))).toEqual(bills)
+    expect(fromDrafts(bills.map(toDraft))).toEqual(bills)
     expect(readNotebooks([{ id: 'v', name: 'V', countMe: true, bills }])[0].bills).toEqual(bills)
+  })
+})
+
+describe('entités', () => {
+  it('trouve la racine d’un dossier', () => {
+    expect(rootOf(family, 'pro')).toBe('famille')
+    expect(rootOf(family, 'famille')).toBe('famille')
+  })
+
+  it('ne garde que la racine demandée et sa descendance, racine en premier', () => {
+    const all = [folder('perso', 10), folder('pro', 20), folder('pro-client', 5, 'pro'), folder('perso-sport', 1, 'perso')]
+    expect(entityOf(all, 'pro').map((n) => n.id)).toEqual(['pro', 'pro-client'])
+    expect(entityOf(all, 'perso').map((n) => n.id)).toEqual(['perso', 'perso-sport'])
+  })
+
+  it('reste vide pour un dossier qui n\'est pas une racine', () => {
+    expect(entityOf([folder('perso', 10), folder('sport', 1, 'perso')], 'sport')).toEqual([])
+    expect(entityOf([folder('perso', 10)], 'inconnu')).toEqual([])
   })
 })

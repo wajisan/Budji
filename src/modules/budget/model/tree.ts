@@ -29,6 +29,20 @@ export function flatten(all: readonly Notebook[], parentId?: string, depth = 0):
   return childrenOf(all, parentId).flatMap((notebook) => [{ notebook, depth }, ...flatten(all, notebook.id, depth + 1)])
 }
 
+/** Une entité (dossier racine) : sa racine, en premier, et tout ce qu'elle contient. Vide si `rootId` n'est pas une racine. */
+export function entityOf(all: readonly Notebook[], rootId: string): Notebook[] {
+  const root = all.find((n) => n.id === rootId && n.parentId === undefined)
+  return root ? [root, ...flatten(all, root.id).map((item) => item.notebook)] : []
+}
+
+/** Racine (entité) d'un dossier. */
+export function rootOf(all: readonly Notebook[], id: string): string {
+  const byId = new Map(all.map((n) => [n.id, n]))
+  let current = byId.get(id)
+  while (current?.parentId !== undefined && byId.has(current.parentId)) current = byId.get(current.parentId)
+  return current?.id ?? id
+}
+
 /** Parents possibles : tout sauf le dossier lui-même et sa descendance. */
 export function parentCandidates(all: readonly Notebook[], id: string): { notebook: Notebook; depth: number }[] {
   const own = new Set([id, ...flatten(all, id).map((item) => item.notebook.id)])

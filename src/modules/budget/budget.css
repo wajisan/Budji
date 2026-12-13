@@ -1,19 +1,6 @@
-.notebooks { display: flex; flex-direction: column; gap: 16px; }
 
-.notebook { border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line); padding: 6px 16px 14px; display: flex; flex-direction: column; }
-.notebook.excluded { background: var(--fill-2); box-shadow: none; color: var(--ink-2); }
-.notebook-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; }
-.notebook-name { min-width: 0; padding: 0; border: 0; background: transparent; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.ledger { width: 100%; padding: 10px 0; border: 0; border-top: 1px solid var(--line); background: transparent; display: flex; flex-direction: column; gap: 6px; text-align: left; }
-.ledger ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.ledger li { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
-.ledger li span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ledger li .num { flex: 0 0 auto; font-weight: 600; }
-.ledger:hover .label { color: var(--ink); }
 
-.notebook-foot { display: flex; align-items: baseline; justify-content: space-between; padding-top: 12px; border-top: 1px solid var(--line); }
-.notebook-foot b { font-size: 20px; letter-spacing: -0.01em; }
 
 .ledger-edit { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .ledger-edit li { display: grid; grid-template-columns: minmax(0, 1fr) 140px 44px; gap: 8px; align-items: center; }
@@ -21,10 +8,8 @@
 .ledger-edit-meta { grid-column: 1 / 3; display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 8px; }
 .ledger-edit-meta .text-in { height: 40px; font-size: 14px; font-weight: 500; }
 .ledger-edit li + li { padding-top: 8px; border-top: 1px solid var(--line); }
-.notebook-total { display: flex; align-items: baseline; justify-content: space-between; padding-top: 8px; }
 
 /* Vue large : arborescence dans la barre latérale, détail à droite. */
-.app.wide .screen:has(.budget-desktop) > * { max-width: 1000px; }
 
 .folders { display: flex; flex-direction: column; gap: 2px; }
 .folders ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -42,27 +27,14 @@
 .folders-total { display: flex; flex-direction: column; gap: 2px; margin-top: 12px; padding: 12px 10px 0; border-top: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--ink-2); }
 .folders-total b { font-size: 22px; letter-spacing: -0.02em; color: var(--ink); }
 
-.folder-detail { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 .folder-head { display: flex; align-items: center; gap: 12px; }
 .folder-head h2 { margin: 0; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 22px; letter-spacing: -0.02em; }
-.side-head { display: flex; align-items: center; justify-content: space-between; }
-.side-head h3 { margin: 0; }
 
-.blocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; align-items: start; }
-.block { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border: 0; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line); background: transparent; text-align: left; }
-.block:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
-.block-head, .block-line { display: flex; justify-content: space-between; gap: 12px; }
-.block-head { padding-bottom: 8px; border-bottom: 1px solid var(--line); font-size: 15px; font-weight: 700; }
-.block-line { font-size: 14px; color: var(--ink-2); }
-.block-line > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.block-line .num { flex: 0 0 auto; color: var(--ink); }
-.block-line em { font-style: normal; color: var(--ink-3); }
 
 /* Lignes au TJM. */
 .ledger-charges { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 8px; align-items: center; }
 .month-picker { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 16px; font-weight: 600; }
 .folder-calendar { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 460px; }
-.notebook-calendar { align-self: flex-start; margin-bottom: 12px; }
 .ledger-loan { grid-column: 1 / -1; }
 
 /* Aperçu du mois. */
@@ -144,3 +116,36 @@
 .sums dt { color: var(--ink-2); }
 .sums dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .panel .remaining { font-size: clamp(32px, 9vw, 44px); }
+
+/* Sélecteur d'entités : une tuile par dossier racine, comme les profils d'un écran de choix. */
+.entities { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+.entity-wrap { position: relative; }
+.entity { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; width: 100%; padding: 16px; border: 0; border-radius: 14px; background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); text-align: left; }
+.entity:hover { box-shadow: inset 0 0 0 1px var(--ink); }
+.entity-avatar { width: 64px; height: 64px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: var(--fill); color: var(--ink); font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
+.entity-name { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.entity-total { font-size: 13px; color: var(--ink-2); }
+.entity-new { align-items: flex-start; }
+.entity-new .entity-avatar { background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--ink-2); }
+.entity-edit { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border: 0; border-radius: 15px; background: var(--bg); color: var(--ink-2); display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1px var(--line); }
+
+/* Aperçu : un tableau par sous-dossier. */
+.folder-head { flex-wrap: wrap; }
+.folder-head .label { flex: 1 1 auto; }
+.section-total h2 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.title-link { padding: 0; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.title-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.lines tbody th button { display: inline-flex; align-items: center; gap: 8px; }
+.lines .tag { font-weight: 600; color: var(--ink-2); }
+.lines tr[data-excluded] > * { color: var(--ink-3); }
+@media (max-width: 640px) {
+  .lines .opt { display: none; }
+  .lines tr > :first-child { width: auto; }
+}
+.add-button { width: 40px; height: 40px; border-radius: 20px; }
+
+/* Couleur d'une entité. */
+.swatches { margin: 0; padding: 0; border: 0; }
+.swatch-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.swatch { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: var(--fill); box-shadow: inset 0 0 0 1px var(--line); }
+.swatch[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }

@@ -1,54 +1,90 @@
 import { round2 } from '../../../shared/lib/format'
-import { billsOfSide, monthly, sideTotal } from './bills'
-import { childrenOf, grandTotal } from './tree'
-import type { Bill, LedgerSide, Notebook } from './types'
+import { balance, monthly, sideTotal } from './bills'
+import { childrenOf, folderSideTotal, folderTotal } from './tree'
+import type { Bill, Notebook } from './types'
 
-/** Aperçu d'un mois, à partir de carnets déjà chiffrés par `resolveMonth`. */
+/**
+ * Aperçu d'un mois pour un dossier, à partir de carnets déjà chiffrés par `resolveMonth`.
+ * Le dossier ouvert compte toujours, même marqué « Exclu » (ce drapeau ne joue que sur le total de son parent).
+ */
 
-/** `amount` : montant mensuel, en valeur absolue. */
+/** `amount` : montant mensuel signé. */
 export type OverviewLine = { folder: Notebook; bill: Bill; amount: number }
-export type OverviewGroup = { folder: Notebook; total: number; lines: OverviewLine[] }
+
+/** Ligne d'un tableau : une ligne du dossier, ou un sous-dossier résumé à son total. */
+export type OverviewRow = { line: OverviewLine; folder?: undefined } | { folder: Notebook; total: number; line?: undefined }
+
+export type OverviewTable = {
+  folder: Notebook
+  /** Solde du tableau (sous-dossiers comptés compris). */
+  total: number
+  /** Dépenses du tableau, pour la répartition. */
+  expense: number
+  rows: OverviewRow[]
+}
 
 export type Overview = {
   income: number
   expense: number
-  remaining: number
-  incomeLines: OverviewLine[]
-  /** Dépenses par dossier, la plus lourde d'abord. */
-  expenseGroups: OverviewGroup[]
-  /** Dossiers marqués « Exclu » : ni eux ni leurs sous-dossiers ne sont comptés. */
+  benefit: number
+  /** Toutes les lignes comptées du dossier et de sa descendance. */
+  lines: OverviewLine[]
+  /** Les lignes du dossier, puis un tableau par sous-dossier, où ses propres sous-dossiers sont des lignes. */
+  tables: OverviewTable[]
+  /** Sous-dossiers marqués « Exclu » : ni eux ni leur descendance ne sont comptés. */
   excluded: Notebook[]
 }
 
-export function overview(all: readonly Notebook[]): Overview {
+const lineOf = (folder: Notebook, bill: Bill): OverviewLine => ({ folder, bill, amount: round2(monthly(bill)) })
+
+export function overview(all: readonly Notebook[], folderId?: string): Overview {
+  const folder = all.find((n) => n.id === folderId) ?? all.find((n) => n.parentId === undefined) ?? all[0]
+  if (!folder) return { income: 0, expense: 0, benefit: 0, lines: [], tables: [], excluded: [] }
+
   const excluded: Notebook[] = []
-  const counted = (parentId?: string): Notebook[] =>
-    childrenOf(all, parentId).flatMap((folder) => {
-      if (folder.countMe) return [folder, ...counted(folder.id)]
-      excluded.push(folder)
+  const counted = (parentId: string): Notebook[] =>
+    childrenOf(all, parentId).flatMap((child) => {
+      if (child.countMe) return [child, ...counted(child.id)]
+      excluded.push(child)
       return []
     })
-  const folders = counted()
-  const lines = (folder: Notebook, side: LedgerSide): OverviewLine[] =>
-    billsOfSide(folder.bills, side).map((bill) => ({ folder, bill, amount: round2(Math.abs(monthly(bill))) }))
-  const total = (side: LedgerSide) => round2(folders.reduce((sum, folder) => sum + sideTotal(folder.bills, side), 0))
+  const folders = [folder, ...counted(folder.id)]
+
+  const own: OverviewTable = {
+    folder,
+    total: balance(folder.bills),
+    expense: sideTotal(folder.bills, 'expense'),
+    rows: folder.bills.map((bill) => ({ line: lineOf(folder, bill) })),
+  }
+  const tables = childrenOf(all, folder.id).map(
+    (child): OverviewTable => ({
+      folder: child,
+      total: folderTotal(all, child),
+      expense: folderSideTotal(all, child, 'expense'),
+      rows: [
+        ...child.bills.map((bill) => ({ line: lineOf(child, bill) })),
+        ...childrenOf(all, child.id).map((sub) => ({ folder: sub, total: folderTotal(all, sub) })),
+      ],
+    }),
+  )
 
   return {
-    income: total('income'),
-    expense: total('expense'),
-    remaining: grandTotal(all),
-    incomeLines: folders.flatMap((folder) => lines(folder, 'income')),
-    expenseGroups: folders
-      .map((folder) => ({ folder, total: sideTotal(folder.bills, 'expense'), lines: lines(folder, 'expense') }))
-      .filter((group) => group.lines.length > 0)
-      .sort((a, b) => b.total - a.total),
+    income: folderSideTotal(all, folder, 'income'),
+    expense: folderSideTotal(all, folder, 'expense'),
+    benefit: folderTotal(all, folder),
+    lines: folders.flatMap((f) => f.bills.map((bill) => lineOf(f, bill))),
+    tables: [own, ...tables],
     excluded,
   }
 }
 
-/** Parts de la barre « Où part l'argent » : les plus gros dossiers, le reste réuni dans « Autres ». */
-export function expenseShares(groups: readonly OverviewGroup[], max = 4): { name: string; total: number; percent: number }[] {
-  const spent = groups.filter((group) => group.total > 0).map((group) => ({ name: group.folder.name || 'Sans titre', total: group.total }))
+/** Parts de la barre « Où part l'argent » : les plus gros tableaux comptés, le reste réuni dans « Autres ». */
+export function expenseShares(tables: readonly OverviewTable[], max = 4): { name: string; total: number; percent: number }[] {
+  const spent = tables
+    .filter((table, index) => index === 0 || table.folder.countMe)
+    .filter((table) => table.expense > 0)
+    .map((table) => ({ name: table.folder.name || 'Sans titre', total: table.expense }))
+    .sort((a, b) => b.total - a.total)
   const shown = spent.length > max ? spent.slice(0, max - 1) : spent
   const rest = spent.slice(shown.length)
   if (rest.length > 0) shown.push({ name: 'Autres', total: round2(rest.reduce((sum, item) => sum + item.total, 0)) })

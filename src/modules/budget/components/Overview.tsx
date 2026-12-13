@@ -3,15 +3,15 @@ import { fmtAmount, fmtSigned } from '../../../shared/lib/format'
 import { expenseShares, type Overview } from '../model/overview'
 import { dailyDetail } from './billText'
 
-/** Haut de l'aperçu : reste à vivre, revenus, dépenses et répartition par dossier. */
+/** Haut de l'aperçu : bénéfice, revenus, dépenses et répartition par tableau. */
 export function OverviewSummary({ data, automatic = 0, next }: { data: Overview; automatic?: number; next?: ReactNode }) {
-  const shares = expenseShares(data.expenseGroups)
-  const daily = data.incomeLines.filter((line) => line.bill.daily)
+  const shares = expenseShares(data.tables)
+  const daily = data.lines.filter((line) => line.bill.daily)
   return (
     <>
       <div className="col" style={{ gap: 6 }}>
-        <span className="label">Reste à vivre</span>
-        <b className="remaining num">{fmtSigned(data.remaining)} €</b>
+        <span className="label">Bénéfice</span>
+        <b className="remaining num">{fmtSigned(data.benefit)} €</b>
       </div>
 
       <div className="figures">
@@ -28,7 +28,7 @@ export function OverviewSummary({ data, automatic = 0, next }: { data: Overview;
         {next}
       </div>
 
-      {shares.length > 0 && (
+      {shares.length > 1 && (
         <div className="col" style={{ gap: 10 }}>
           <span className="label">Où part l'argent</span>
           <div className="shares" aria-hidden="true">

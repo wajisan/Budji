@@ -1,5 +1,5 @@
 import { round2 } from '../../../shared/lib/format'
-import type { Bill, DraftBill, LedgerSide } from './types'
+import type { Bill, DraftBill, LedgerSide, LineType } from './types'
 
 export function sideOf(bill: Bill): LedgerSide {
   if (bill.value > 0) return 'income'
@@ -14,9 +14,7 @@ export function billsOfSide(bills: readonly Bill[], side: LedgerSide): Bill[] {
 /** Montant mensuel signé d'une ligne. */
 export function monthly(bill: Bill): number {
   // Une ligne au TJM ou liée à un crédit n'a de montant qu'une fois passée par `resolveMonth`.
-  if (bill.period === 'day' || bill.period === 'loan' || bill.due !== undefined) return 0
-  if (bill.period === 'quarter') return bill.value / 3
-  return bill.period === 'year' ? bill.value / 12 : bill.value
+  return bill.period === 'day' || bill.period === 'loan' ? 0 : bill.value
 }
 
 /** Solde mensuel des lignes d'un carnet. */
@@ -29,15 +27,16 @@ export function sideTotal(bills: readonly Bill[], side: LedgerSide): number {
   return round2(billsOfSide(bills, side).reduce((sum, bill) => sum + Math.abs(monthly(bill)), 0))
 }
 
+type Extra = Pick<Bill, 'category' | 'period' | 'calendar' | 'charges' | 'loan' | 'day'>
+
 /** Construit une ligne à partir d'une saisie ; le montant saisi est toujours positif, le côté donne le signe. */
-export function toBill(side: LedgerSide, label: string, amount: number | string, extra: Pick<Bill, 'category' | 'period' | 'calendar' | 'charges' | 'loan' | 'due' | 'day'> = {}): Bill {
+export function toBill(side: LedgerSide, label: string, amount: number | string, extra: Extra = {}): Bill {
   const n = Math.abs(Number(String(amount).replace(',', '.')))
   const abs = Number.isFinite(n) ? round2(n) : 0
   const bill: Bill = abs === 0 ? { label, value: 0, kind: side } : { label, value: side === 'income' ? abs : -abs }
   if (extra.category) bill.category = extra.category
-  // Le TJM est un revenu : côté dépenses la périodicité est ignorée.
-  if (extra.period === 'year' || extra.period === 'quarter' || (extra.period === 'day' && side === 'income')) bill.period = extra.period
-  if (extra.due && (bill.period === 'year' || bill.period === 'quarter')) bill.due = extra.due
+  // Le TJM est un revenu.
+  if (extra.period === 'day' && side === 'income') bill.period = 'day'
   if (extra.day) bill.day = extra.day
   // La mensualité d'un crédit est une dépense : son montant n'est pas saisi.
   if (extra.period === 'loan' && side === 'expense' && extra.loan) {
@@ -53,16 +52,33 @@ export function toBill(side: LedgerSide, label: string, amount: number | string,
   return bill
 }
 
+export function typeOf(bill: Bill): LineType {
+  if (bill.period === 'day') return 'day'
+  if (bill.period === 'loan') return 'loan'
+  return sideOf(bill)
+}
+
 export function toDraft(bill: Bill): DraftBill {
-  const draft: DraftBill = { label: bill.label, amount: bill.value === 0 ? '' : String(Math.abs(bill.value)) }
+  const draft: DraftBill = { type: typeOf(bill), label: bill.label, amount: bill.value === 0 ? '' : String(Math.abs(bill.value)) }
   if (bill.category) draft.category = bill.category
-  if (bill.period) draft.period = bill.period
   if (bill.calendar) draft.calendar = bill.calendar
   if (bill.charges) draft.charges = String(bill.charges)
   if (bill.loan) draft.loan = bill.loan
-  if (bill.due) draft.due = bill.due
   if (bill.day) draft.day = String(bill.day)
   return draft
+}
+
+export function fromDraft(draft: DraftBill): Bill {
+  const side: LedgerSide = draft.type === 'income' || draft.type === 'day' ? 'income' : 'expense'
+  const period = draft.type === 'day' || draft.type === 'loan' ? draft.type : undefined
+  return toBill(side, draft.label.trim(), draft.amount, {
+    category: draft.category,
+    period,
+    calendar: draft.calendar,
+    charges: parseCharges(draft.charges),
+    loan: draft.loan,
+    day: parseDay(draft.day),
+  })
 }
 
 /** Pourcentage de cotisations, ramené entre 0 et 100. */
@@ -78,14 +94,12 @@ export function parseDay(input: string | number | undefined): number | undefined
 }
 
 export function isDraftEmpty(draft: DraftBill): boolean {
-  if (draft.period === 'loan' && draft.loan) return false
+  if (draft.type === 'loan' && draft.loan) return false
   const n = Number(draft.amount.replace(',', '.'))
   return draft.label.trim() === '' && (!Number.isFinite(n) || n === 0)
 }
 
-/** Remplace les lignes d'un côté par le brouillon édité ; les lignes vides sont abandonnées. */
-export function replaceSide(bills: readonly Bill[], side: LedgerSide, drafts: readonly DraftBill[]): Bill[] {
-  const kept = bills.filter((bill) => sideOf(bill) !== side)
-  const edited = drafts.filter((d) => !isDraftEmpty(d)).map((d) => toBill(side, d.label.trim(), d.amount, { ...d, charges: parseCharges(d.charges), day: parseDay(d.day) }))
-  return side === 'income' ? [...edited, ...kept] : [...kept, ...edited]
+/** Lignes d'un carnet tirées du brouillon édité, dans son ordre ; les lignes vides sont abandonnées. */
+export function fromDrafts(drafts: readonly DraftBill[]): Bill[] {
+  return drafts.filter((d) => !isDraftEmpty(d)).map(fromDraft)
 }

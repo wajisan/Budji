@@ -1,7 +1,9 @@
+import { round2 } from '../../../shared/lib/format'
 import { newId } from '../../../shared/lib/ids'
 import { createPersistedStore } from '../../../shared/storage/persistedStore'
 import { isRecord, readString } from '../../../shared/storage/guards'
 import { parseCharges, parseDay } from './bills'
+import { isEntityColor } from './colors'
 import type { Bill, Notebook } from './types'
 
 /** Clé historique de Budji : les carnets déjà saisis sont retrouvés tels quels. */
@@ -43,6 +45,7 @@ function readNotebook(raw: unknown): Notebook | null {
     countMe: raw.countMe === true,
   }
   if (typeof raw.parentId === 'string') notebook.parentId = raw.parentId
+  if (isEntityColor(raw.color)) notebook.color = raw.color
   return notebook
 }
 
@@ -65,13 +68,14 @@ function detachBrokenParents(notebooks: Notebook[]): Notebook[] {
 function readBill(raw: unknown): Bill {
   if (!isRecord(raw)) return { label: '', value: 0 }
   const n = Number(raw.value)
-  const value = Number.isFinite(n) ? n : 0
+  // Tout est mensuel : une ancienne ligne trimestrielle ou annuelle est relue au tiers ou au douzième.
+  const per = raw.period === 'quarter' ? 3 : raw.period === 'year' ? 12 : 1
+  const value = Number.isFinite(n) ? round2(n / per) : 0
   const bill: Bill = { label: readString(raw.label), value }
   if (value === 0 && (raw.kind === 'income' || raw.kind === 'expense')) bill.kind = raw.kind
+  if (value === 0 && per > 1 && bill.kind === undefined) bill.kind = n < 0 ? 'expense' : 'income'
   if (typeof raw.category === 'string' && raw.category) bill.category = raw.category
-  if (raw.period === 'quarter' || raw.period === 'year' || raw.period === 'day') bill.period = raw.period
-  const due = Number(raw.due)
-  if ((bill.period === 'quarter' || bill.period === 'year') && Number.isInteger(due) && due >= 1 && due <= 12) bill.due = due
+  if (raw.period === 'day') bill.period = 'day'
   const day = parseDay(typeof raw.day === 'number' ? raw.day : undefined)
   if (day) bill.day = day
   if (raw.period === 'loan' && typeof raw.loan === 'string' && raw.loan) {

@@ -1,5 +1,5 @@
 import { round2 } from '../../../shared/lib/format'
-import type { Overview, OverviewLine } from './overview'
+import type { OverviewLine } from './overview'
 import type { Bill } from './types'
 
 /** Ce qui entre et sort du compte, jour par jour, sur un mois. */
@@ -17,13 +17,13 @@ export type Debit = {
 export const daysInMonth = ({ year, month }: { year: number; month: number }) => new Date(year, month + 1, 0).getDate()
 
 /** Un revenu sans date compte dès le 1er ; une dépense sans date, en fin de mois. */
-export function debitSchedule(data: Overview, days: number): Debit[] {
+export function debitSchedule(lines: readonly OverviewLine[], days: number): Debit[] {
   const clamp = (bill: Bill) => (bill.day === undefined ? undefined : Math.min(bill.day, days))
-  const income = data.incomeLines.map((line) => ({ day: clamp(line.bill) ?? 1, line, amount: line.amount }))
-  const expense = data.expenseGroups.flatMap((group) => group.lines).map((line) => ({ day: clamp(line.bill), line, amount: -line.amount }))
-  const rows = [...income, ...expense].filter((row) => row.amount !== 0)
-  // Tri stable : à jour égal, les revenus passent d'abord.
-  rows.sort((a, b) => (a.day ?? days + 1) - (b.day ?? days + 1))
+  const rows = lines
+    .filter((line) => line.amount !== 0)
+    .map((line) => ({ day: line.amount > 0 ? (clamp(line.bill) ?? 1) : clamp(line.bill), line, amount: line.amount }))
+  // À jour égal, les revenus passent d'abord.
+  rows.sort((a, b) => (a.day ?? days + 1) - (b.day ?? days + 1) || Number(b.amount > 0) - Number(a.amount > 0))
   let rest = 0
   return rows.map((row) => {
     rest = round2(rest + row.amount)

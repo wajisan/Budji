@@ -27,6 +27,7 @@ function readLoan(raw: unknown): Loan | null {
     epargnActuelle: optional(raw.epargnActuelle),
     epargneMensuelle: optional(raw.epargneMensuelle),
     epargneDateDebut: optional(raw.epargneDateDebut),
+    entity: optional(raw.entity),
   }
 }
 

@@ -2,8 +2,8 @@ import { newId } from '../../../shared/lib/ids'
 import { loansStore } from './storage'
 import type { Loan, LoanConfig } from './types'
 
-export function createLoan(name: string, config: LoanConfig): Loan {
-  const loan: Loan = { id: newId('credit'), name: name.trim(), createdAt: new Date().toISOString(), ...config }
+export function createLoan(name: string, config: LoanConfig, entity?: string): Loan {
+  const loan: Loan = { id: newId('credit'), name: name.trim(), createdAt: new Date().toISOString(), ...config, ...(entity ? { entity } : {}) }
   loansStore.set((all) => [...all, loan])
   return loan
 }

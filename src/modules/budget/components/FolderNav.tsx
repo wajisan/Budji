@@ -4,27 +4,29 @@ import { fmtSigned } from '../../../shared/lib/format'
 import { ChevronDown, ChevronRight, PlusIcon } from '../../../shared/ui/Icons'
 import { useMonth } from '../../cra'
 import { addNotebook } from '../model/actions'
-import { notebooksStore } from '../model/storage'
-import { childrenOf, flatten, folderTotal, grandTotal } from '../model/tree'
+import { childrenOf, folderTotal } from '../model/tree'
 import type { Notebook } from '../model/types'
-import { useResolvedNotebooks } from '../model/useResolved'
+import { folderPath, useEntityId, useEntityResolved, useEntityStored } from '../model/useEntity'
 import { NotebookSheet } from './NotebookSheet'
 import '../budget.css'
 
-/** Arborescence des dossiers de la barre latérale, chacun avec son reste du mois. */
+/** Arborescence de l'entité ouverte dans la barre latérale ; un crédit y est un sous-dossier, qui mène à son détail. */
 export function FolderNav() {
   const [view] = useMonth()
-  const notebooks = useResolvedNotebooks(view)
-  const stored = notebooksStore.use()
+  const entity = useEntityId()
+  const notebooks = useEntityResolved(view)
+  const stored = useEntityStored()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [params] = useSearchParams()
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
   const [created, setCreated] = useState<string | null>(null)
 
-  const rows = flatten(notebooks)
-  const current = pathname === '/budget' ? (params.get('dossier') ?? rows[0]?.notebook.id) : undefined
+  const home = `/e/${entity}`
+  const current = pathname === home ? (params.get('dossier') ?? entity) : undefined
+  const currentLoan = pathname.match(/\/credits\/([^/]+)$/)?.[1]
   const opened = stored.find((n) => n.id === created)
+  const root = notebooks[0]
 
   const toggle = (id: string) =>
     setClosed((previous) => {
@@ -34,33 +36,51 @@ export function FolderNav() {
     })
 
   const add = () => {
-    const { id } = addNotebook()
+    const parent = current ?? entity
+    const { id } = addNotebook(parent)
     setCreated(id)
-    navigate(`/budget?dossier=${id}`)
+    navigate(folderPath(entity, parent))
   }
 
   const branch = (folder: Notebook, depth: number) => {
     const children = childrenOf(notebooks, folder.id)
+    const loans = folder.bills.filter((bill) => bill.linked?.name)
     const open = !closed.has(folder.id)
     const name = folder.name || 'Sans titre'
+    const nested = children.length + loans.length > 0
     return (
       <li key={folder.id}>
         <div className={folder.countMe ? 'folder' : 'folder excluded'} data-current={folder.id === current || undefined} style={{ paddingLeft: depth * 12 }}>
-          {children.length > 0 ? (
-            <button type="button" className="folder-toggle" aria-expanded={open} aria-label={`Sous-dossiers de ${name}`} onClick={() => toggle(folder.id)}>
+          {nested ? (
+            <button type="button" className="folder-toggle" aria-expanded={open} aria-label={`Contenu de ${name}`} onClick={() => toggle(folder.id)}>
               {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
             </button>
           ) : (
             <span className="folder-toggle" />
           )}
-          <Link to={`/budget?dossier=${folder.id}`} aria-current={folder.id === current ? 'true' : undefined}>
+          <Link to={folderPath(entity, folder.id)} aria-current={folder.id === current ? 'true' : undefined}>
             <span className="folder-name">{name}</span>
             {folder.bills.some((bill) => bill.daily) && <span className="tag">TJM</span>}
-            {folder.bills.some((bill) => bill.linked) && <span className="tag">Crédit</span>}
             <span className="num">{fmtSigned(folderTotal(notebooks, folder))}</span>
           </Link>
         </div>
-        {children.length > 0 && open && <ul>{children.map((child) => branch(child, depth + 1))}</ul>}
+        {nested && open && (
+          <ul>
+            {children.map((child) => branch(child, depth + 1))}
+            {loans.map((bill) => (
+              <li key={bill.linked!.id}>
+                <div className="folder" data-current={bill.linked!.id === currentLoan || undefined} style={{ paddingLeft: (depth + 1) * 12 }}>
+                  <span className="folder-toggle" />
+                  <Link to={`${home}/credits/${bill.linked!.id}`} state={{ back: folderPath(entity, folder.id) }}>
+                    <span className="folder-name">{bill.linked!.name}</span>
+                    <span className="tag">Crédit</span>
+                    <span className="num">{fmtSigned(bill.value)}</span>
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </li>
     )
   }
@@ -68,13 +88,13 @@ export function FolderNav() {
   return (
     <nav className="folders" aria-label="Dossiers">
       <span className="side-label">Dossiers</span>
-      <ul>{childrenOf(notebooks, undefined).map((folder) => branch(folder, 0))}</ul>
+      <ul>{root && branch(root, 0)}</ul>
       <button type="button" className="folder-add" onClick={add}>
-        <PlusIcon size={16} /> Nouveau dossier
+        <PlusIcon size={16} /> Nouveau sous-dossier
       </button>
       <div className="folders-total">
-        <span>Reste à vivre</span>
-        <b className="num">{fmtSigned(grandTotal(notebooks))} €</b>
+        <span>Bénéfice</span>
+        <b className="num">{root ? fmtSigned(folderTotal(notebooks, root)) : '—'} €</b>
       </div>
       {opened && <NotebookSheet notebook={opened} onClose={() => setCreated(null)} />}
     </nav>

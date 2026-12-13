@@ -1,25 +1,33 @@
 import { useState } from 'react'
-import { addLoanLine, FolderOptions, notebooksStore, flatten } from '../modules/budget'
+import { useSearchParams } from 'react-router'
+import { addLoanLine, entityOf, flatten, FolderOptions, notebooksStore, useEntityId } from '../modules/budget'
 import { LoanNewScreen } from '../modules/loans'
 
-/** Nouveau crédit : sa mensualité devient aussi une dépense du dossier choisi. */
+/** Nouveau crédit de l'entité ouverte : sa mensualité devient une dépense du dossier choisi (celui d'où l'on vient). */
 export function LoanNewPage() {
-  const rows = flatten(notebooksStore.use())
+  const entity = useEntityId()
+  const [params] = useSearchParams()
+  const from = params.get('dossier')
+  const all = notebooksStore.use()
+  const root = entityOf(all, entity)[0]
+  const rows = root ? [{ notebook: root, depth: 0 }, ...flatten(all, entity, 1)] : []
   const [picked, setPicked] = useState<string>()
-  const folder = picked ?? rows[0]?.notebook.id ?? ''
+  const folder = picked ?? (rows.some((row) => row.notebook.id === from) ? from! : entity)
+  const back = from && from !== entity ? `/e/${entity}?dossier=${from}` : `/e/${entity}`
 
   return (
     <LoanNewScreen
+      entity={entity}
+      back={back}
       extra={
         <label className="form-field">
-          <span className="label">Ajouter la mensualité au dossier</span>
+          <span className="label">Dossier</span>
           <select className="text-in" value={folder} onChange={(e) => setPicked(e.target.value)}>
-            <option value="">Ne pas l'ajouter</option>
             <FolderOptions rows={rows} />
           </select>
         </label>
       }
-      onCreated={(id) => folder && addLoanLine(folder, id)}
+      onCreated={(id) => addLoanLine(folder, id)}
     />
   )
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { balance, replaceSide, toDraft } from './bills'
+import { balance, fromDrafts, toDraft } from './bills'
 import { assignCalendars } from './freelance'
 import { resolveMonth, type MonthSources } from './resolve'
 import { readNotebooks } from './storage'
@@ -21,7 +21,7 @@ describe('lignes au TJM', () => {
   })
 
   it('garde le TJM à l’enregistrement et à la relecture', () => {
-    expect(replaceSide(notebook.bills, 'income', notebook.bills.map(toDraft))).toEqual(notebook.bills)
+    expect(fromDrafts(notebook.bills.map(toDraft))).toEqual(notebook.bills)
     expect(readNotebooks([notebook])[0].bills).toEqual(notebook.bills)
   })
 

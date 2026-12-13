@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { balance, replaceSide, sideOf, sideTotal, toBill } from './bills'
+import { balance, fromDrafts, sideOf, sideTotal, toBill, toDraft } from './bills'
 import { readNotebooks } from './storage'
 import { grandTotal } from './tree'
 
@@ -11,9 +11,11 @@ describe('lignes de budget', () => {
     expect(sideOf({ label: '', value: 0, kind: 'expense' })).toBe('expense')
   })
 
-  it('remplace un côté sans toucher à l’autre et abandonne les lignes vides', () => {
+  it('mêle revenus et dépenses dans l’ordre saisi et abandonne les lignes vides', () => {
     const bills = [{ label: 'Salaire', value: 2000 }, { label: 'Loyer', value: -800 }]
-    const next = replaceSide(bills, 'expense', [{ label: 'Loyer', amount: '900' }, { label: '', amount: '' }])
+    const drafts = bills.map(toDraft)
+    drafts[1].amount = '900'
+    const next = fromDrafts([...drafts, { type: 'expense', label: '', amount: '' }])
     expect(next).toEqual([{ label: 'Salaire', value: 2000 }, { label: 'Loyer', value: -900 }])
     expect(balance(next)).toBe(1100)
     expect(sideTotal(next, 'expense')).toBe(900)
@@ -33,5 +35,18 @@ describe('lignes de budget', () => {
     expect(notebook.id).toBeTruthy()
     expect(notebook.bills).toEqual([{ label: 'X', value: 12 }])
     expect(readNotebooks(null).length).toBeGreaterThan(0)
+  })
+
+  it('relit les anciennes lignes trimestrielles et annuelles en montant mensuel', () => {
+    const [notebook] = readNotebooks([{ id: 'a', name: 'A', countMe: true, bills: [
+      { label: 'Assurance', value: -840, period: 'year', due: 3 },
+      { label: 'Eau', value: -90, period: 'quarter' },
+    ] }])
+    expect(notebook.bills).toEqual([{ label: 'Assurance', value: -70 }, { label: 'Eau', value: -30 }])
+  })
+
+  it('garde la couleur d’une entité', () => {
+    expect(readNotebooks([{ id: 'a', name: 'A', countMe: true, bills: [], color: 'vert' }])[0].color).toBe('vert')
+    expect(readNotebooks([{ id: 'a', name: 'A', countMe: true, bills: [], color: '#f00' }])[0]).not.toHaveProperty('color')
   })
 })

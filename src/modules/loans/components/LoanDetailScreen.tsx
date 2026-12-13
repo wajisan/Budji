@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { useConfirm } from '../../../shared/ui/ConfirmDialog'
 import { PencilIcon, TrashIcon } from '../../../shared/ui/Icons'
 import { Screen } from '../../../shared/ui/Screen'
 import { Sheet } from '../../../shared/ui/Sheet'
 import { removeLoan, updateLoan } from '../model/actions'
 import { useLoan } from '../model/storage'
+import { useCreditsPath } from '../model/useCreditsPath'
 import type { Loan } from '../model/types'
 import { useLoanReport } from '../model/useLoanReport'
 import { LoanChart } from './LoanChart'
@@ -16,13 +17,22 @@ import { SavingsSection } from './SavingsSection'
 import { ScheduleSection } from './ScheduleSection'
 import '../loans.css'
 
-export function LoanDetailScreen() {
-  const loan = useLoan(useParams().id)
-  if (!loan) return <Navigate to="/credits" replace />
-  return <LoanDetail loan={loan} />
+type Props = {
+  /** Après suppression : l'application retire aussi la mensualité des dossiers. */
+  onRemoved?: (id: string) => void
 }
 
-function LoanDetail({ loan }: { loan: Loan }) {
+export function LoanDetailScreen({ onRemoved }: Props) {
+  const loan = useLoan(useParams().id)
+  // Ouvert depuis l'aperçu d'un dossier : on y revient.
+  const back = (useLocation().state as { back?: string } | null)?.back
+  const list = useCreditsPath()
+  const base = back ?? list
+  if (!loan) return <Navigate to={base} replace />
+  return <LoanDetail loan={loan} base={base} onRemoved={onRemoved} />
+}
+
+function LoanDetail({ loan, base, onRemoved }: { loan: Loan; base: string } & Props) {
   const report = useLoanReport(loan)
   const [editing, setEditing] = useState(false)
   const confirm = useConfirm()
@@ -31,8 +41,9 @@ function LoanDetail({ loan }: { loan: Loan }) {
   const remove = async () => {
     const ok = await confirm({ title: 'Supprimer ce crédit ?', message: `« ${loan.name} » et sa simulation seront effacés.`, confirmLabel: 'Supprimer', danger: true })
     if (!ok) return
-    navigate('/credits', { replace: true })
+    navigate(base, { replace: true })
     removeLoan(loan.id)
+    onRemoved?.(loan.id)
   }
   const save = (value: LoanFormValue) => {
     updateLoan(loan.id, value)
@@ -47,7 +58,7 @@ function LoanDetail({ loan }: { loan: Loan }) {
   )
 
   return (
-    <Screen title={loan.name} back="/credits" actions={actions}>
+    <Screen title={loan.name} back={base} actions={actions}>
       {report.rows.length === 0 ? (
         <p className="notice">Paramètres incomplets : modifiez le crédit pour calculer son échéancier.</p>
       ) : (

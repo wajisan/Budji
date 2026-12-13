@@ -29,6 +29,7 @@ export const WorkIcon = (p: P) => <Icon {...p}><rect x="3" y="7" width="18" heig
 export const LeaveIcon = (p: P) => <Icon {...p}><path d="M12 21V10" /><path d="M12 10c-1-4-5-5-8-4 3 0 6 1 8 4zM12 10c1-4 5-5 8-4-3 0-6 1-8 4zM12 10c0-3-2-6-5-7 2 2 4 4 5 7zM12 10c0-3 2-6 5-7-2 2-4 4-5 7z" /></Icon>
 
 /** Icônes de la barre de navigation. */
+export const GridIcon = (p: P) => <Icon {...p}><rect x="4" y="4" width="6.5" height="6.5" rx="2" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="2" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="2" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2" /></Icon>
 export const ChartIcon = (p: P) => <Icon {...p}><path d="M12 3a9 9 0 1 0 9 9h-9z" /><path d="M15 3.5A9 9 0 0 1 20.5 9H15z" /></Icon>
 export const DebitIcon = (p: P) => <Icon {...p}><path d="M7 4v15M3 8l4-4 4 4M17 20V5M13 16l4 4 4-4" /></Icon>
 export const WalletIcon = (p: P) => <Icon {...p}><rect x="3" y="6" width="18" height="14" rx="3" /><path d="M3 10h18M16 15h2" /></Icon>

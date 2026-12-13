@@ -18,6 +18,14 @@
   --chart-2: #bdbdbd;
   --grid: #ededed;
   --axis: #9a9a9a;
+  /* Fonds d'icône d'entité, au choix de l'utilisateur : seules couleurs de l'app. */
+  --entity-rouge: #f4cfcb;
+  --entity-orange: #f7dcc2;
+  --entity-jaune: #f3e7b5;
+  --entity-vert: #cfe6cf;
+  --entity-bleu: #cadcf2;
+  --entity-violet: #ddd2f0;
+  --entity-rose: #f2d0e2;
   --nav-h: 84px;
   --font: 'Inter Variable', Inter, system-ui, sans-serif;
   color-scheme: light;
@@ -41,5 +49,12 @@
   --chart-2: #505050;
   --grid: #262626;
   --axis: #6e6e6e;
+  --entity-rouge: #5c2b27;
+  --entity-orange: #5e3d1f;
+  --entity-jaune: #554a1c;
+  --entity-vert: #24482a;
+  --entity-bleu: #233d5c;
+  --entity-violet: #3d2f5c;
+  --entity-rose: #5a2a45;
   color-scheme: dark;
 }

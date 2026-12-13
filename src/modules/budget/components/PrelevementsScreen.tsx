@@ -1,12 +1,12 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import { fmtAmount, fmtSigned } from '../../../shared/lib/format'
 import { useDesktop } from '../../../shared/lib/useMediaQuery'
 import { Screen } from '../../../shared/ui/Screen'
 import { useMonth } from '../../cra'
 import { debitSchedule, daysInMonth, type Debit } from '../model/debits'
 import { overview } from '../model/overview'
-import { notebooksStore } from '../model/storage'
-import { useResolvedNotebooks } from '../model/useResolved'
+import { useEntityId, useEntityResolved, useEntityStored } from '../model/useEntity'
 import { billName } from './billText'
 import type { Editing } from './editing'
 import { LedgerSheet } from './LedgerSheet'
@@ -16,13 +16,18 @@ import '../budget.css'
 
 export function PrelevementsScreen() {
   const [view, setView] = useMonth()
-  const stored = notebooksStore.use()
-  const data = overview(useResolvedNotebooks(view))
+  const entity = useEntityId()
+  const stored = useEntityStored()
+  const data = overview(useEntityResolved(view))
   const days = daysInMonth(view)
-  const debits = debitSchedule(data, days)
+  const debits = debitSchedule(data.lines, days)
   const [editing, setEditing] = useState<Editing>(null)
-  const open = editing?.side ? stored.find((n) => n.id === editing.id) : undefined
-  const edit = (debit: Debit) => setEditing({ id: debit.line.folder.id, side: debit.amount > 0 ? 'income' : 'expense' })
+  const open = editing ? stored.find((n) => n.id === editing.id) : undefined
+  const navigate = useNavigate()
+  const edit = ({ line }: Debit) =>
+    line.bill.linked?.name
+      ? navigate(`/e/${entity}/credits/${line.bill.linked.id}`, { state: { back: `/e/${entity}/prelevements` } })
+      : setEditing({ id: line.folder.id, mode: 'lines' })
   const last = debits.at(-1)?.after ?? 0
   const desktop = useDesktop()
   const month = <MonthPicker view={view} onChange={setView} />
@@ -72,11 +77,11 @@ export function PrelevementsScreen() {
             )}
             <p className="small">Les budgets sans date sont déduits en fin de mois ; un revenu sans date compte dès le 1er.</p>
           </div>
-          <PrelevementForm notebooks={stored} view={view} />
+          <PrelevementForm notebooks={stored} />
         </div>
       </div>
 
-      {open && editing?.side && <LedgerSheet notebook={open} side={editing.side} onClose={() => setEditing(null)} />}
+      {open && <LedgerSheet notebook={open} onClose={() => setEditing(null)} />}
     </Screen>
   )
 }

@@ -1,26 +1,26 @@
 import { Link, useNavigate } from 'react-router'
 import { fmtAmount } from '../../../shared/lib/format'
-import { useDesktop } from '../../../shared/lib/useMediaQuery'
 import { PlusIcon } from '../../../shared/ui/Icons'
 import { Screen } from '../../../shared/ui/Screen'
-import { loansStore } from '../model/storage'
+import type { Loan } from '../model/types'
+import { useCreditsPath } from '../model/useCreditsPath'
 import '../loans.css'
 
-export function LoansScreen() {
-  const loans = loansStore.use()
+/** Crédits de l'entité ouverte : l'application les filtre. */
+export function LoansScreen({ loans }: { loans: readonly Loan[] }) {
   const navigate = useNavigate()
-  const desktop = useDesktop()
+  const base = useCreditsPath()
   return (
-    <Screen title="Crédits" back={desktop ? undefined : '/budget'}>
+    <Screen title="Crédits">
       {loans.length === 0 ? (
         <div className="empty">
           <p className="muted">Aucun crédit pour le moment.</p>
-          <Link to="/credits/nouveau" className="link-btn">Ajouter un crédit</Link>
+          <Link to={`${base}/nouveau`} className="link-btn">Ajouter un crédit</Link>
         </div>
       ) : (
         <div className="rows">
           {loans.map((loan) => (
-            <Link key={loan.id} to={`/credits/${loan.id}`} className="row">
+            <Link key={loan.id} to={`${base}/${loan.id}`} className="row">
               <span className="stack">
                 <span className="t">{loan.name}</span>
                 <span className="small">{loan.credit ? `${fmtAmount(Number(loan.credit))} €` : '—'} · {loan.mois || '—'} mois</span>
@@ -30,7 +30,7 @@ export function LoansScreen() {
           ))}
         </div>
       )}
-      <button type="button" className="fab" aria-label="Ajouter un crédit" onClick={() => navigate('/credits/nouveau')}>
+      <button type="button" className="fab" aria-label="Ajouter un crédit" onClick={() => navigate(`${base}/nouveau`)}>
         <PlusIcon size={28} />
       </button>
     </Screen>
