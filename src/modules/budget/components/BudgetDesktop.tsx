@@ -128,6 +128,8 @@ function FolderDetail({ notebooks, folder, calendarOpen, onTab, view, onViewChan
                         {bill.daily && <em>{dailyDetail(bill.daily)} · </em>}
                         {bill.linked?.name && <em>{bill.value === 0 ? 'rien ce mois-ci' : 'crédit'} · </em>}
                         {bill.period === 'year' && <em>{fmtAmount(Math.abs(bill.value))} €/an · </em>}
+                        {bill.period === 'quarter' && <em>{fmtAmount(Math.abs(bill.value))} €/trim. · </em>}
+                        {bill.scheduled && <em>{fmtAmount(bill.scheduled.amount)} €/{bill.scheduled.period === 'year' ? 'an' : 'trim.'} · </em>}
                         {fmtAmount(Math.abs(monthly(bill)))} €
                       </span>
                     </span>

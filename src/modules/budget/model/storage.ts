@@ -1,7 +1,7 @@
 import { newId } from '../../../shared/lib/ids'
 import { createPersistedStore } from '../../../shared/storage/persistedStore'
 import { isRecord, readString } from '../../../shared/storage/guards'
-import { parseCharges } from './bills'
+import { parseCharges, parseDay } from './bills'
 import type { Bill, Notebook } from './types'
 
 /** Clé historique de Budji : les carnets déjà saisis sont retrouvés tels quels. */
@@ -69,7 +69,11 @@ function readBill(raw: unknown): Bill {
   const bill: Bill = { label: readString(raw.label), value }
   if (value === 0 && (raw.kind === 'income' || raw.kind === 'expense')) bill.kind = raw.kind
   if (typeof raw.category === 'string' && raw.category) bill.category = raw.category
-  if (raw.period === 'year' || raw.period === 'day') bill.period = raw.period
+  if (raw.period === 'quarter' || raw.period === 'year' || raw.period === 'day') bill.period = raw.period
+  const due = Number(raw.due)
+  if ((bill.period === 'quarter' || bill.period === 'year') && Number.isInteger(due) && due >= 1 && due <= 12) bill.due = due
+  const day = parseDay(typeof raw.day === 'number' ? raw.day : undefined)
+  if (day) bill.day = day
   if (raw.period === 'loan' && typeof raw.loan === 'string' && raw.loan) {
     bill.period = 'loan'
     bill.loan = raw.loan

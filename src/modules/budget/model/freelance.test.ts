@@ -10,7 +10,7 @@ const notebook: Notebook = {
   bills: [{ label: 'Mission', value: 450, period: 'day', category: 'Freelance', calendar: 'main', charges: 25 }],
 }
 
-const days = (count: number): MonthSources => ({ daysOf: () => count, loanOf: () => undefined })
+const days = (count: number): MonthSources => ({ month: 0, daysOf: () => count, loanOf: () => undefined })
 
 describe('lignes au TJM', () => {
   it('chiffre le mois : TJM × jours, moins les cotisations', () => {

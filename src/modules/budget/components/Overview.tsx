@@ -1,9 +1,10 @@
+import type { ReactNode } from 'react'
 import { fmtAmount, fmtSigned } from '../../../shared/lib/format'
 import { expenseShares, type Overview } from '../model/overview'
 import { dailyDetail } from './billText'
 
 /** Haut de l'aperçu : reste à vivre, revenus, dépenses et répartition par dossier. */
-export function OverviewSummary({ data }: { data: Overview }) {
+export function OverviewSummary({ data, automatic = 0, next }: { data: Overview; automatic?: number; next?: ReactNode }) {
   const shares = expenseShares(data.expenseGroups)
   const daily = data.incomeLines.filter((line) => line.bill.daily)
   return (
@@ -22,7 +23,9 @@ export function OverviewSummary({ data }: { data: Overview }) {
         <div className="figure">
           <span className="label">Dépenses</span>
           <b className="num">{fmtAmount(data.expense)} €</b>
+          {automatic > 0 && <span className="small">dont {fmtAmount(automatic)} € prélevés</span>}
         </div>
+        {next}
       </div>
 
       {shares.length > 0 && (

@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Navigate } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import { fmtAmount, fmtSigned } from '../../../shared/lib/format'
 import { useDesktop } from '../../../shared/lib/useMediaQuery'
 import { Screen } from '../../../shared/ui/Screen'
-import { useMonth } from '../../cra'
+import { useMonth, type MonthView } from '../../cra'
 import { addNotebook } from '../model/actions'
+import { automaticTotal, daysInMonth, debitSchedule, nextDebit, type Debit } from '../model/debits'
 import { overview, type OverviewLine } from '../model/overview'
 import { notebooksStore } from '../model/storage'
 import type { LedgerSide } from '../model/types'
@@ -27,6 +28,7 @@ export function ApercuScreen() {
   if (!desktop) return <Navigate to="/budget" replace />
 
   const data = overview(shown)
+  const debits = debitSchedule(data, daysInMonth(view))
   const open = editing?.side ? stored.find((n) => n.id === editing.id) : undefined
   const add = (side: LedgerSide, id: string | undefined) => setEditing({ id: id ?? addNotebook().id, side })
   const edit = (line: OverviewLine, side: LedgerSide) => setEditing({ id: line.folder.id, side })
@@ -42,7 +44,7 @@ export function ApercuScreen() {
       }
     >
       <div className="apercu">
-        <OverviewSummary data={data} />
+        <OverviewSummary data={data} automatic={automaticTotal(debits)} next={<NextDebit debit={nextDebit(debits, view)} view={view} />} />
 
         <section className="col" style={{ gap: 12 }}>
           <div className="section-total">
@@ -77,10 +79,10 @@ export function ApercuScreen() {
                 <span className="num">{fmtSigned(-group.total)} €</span>
               </div>
               <Table
-                columns={['Nom', 'Catégorie', 'Récurrence']}
+                columns={['Nom', 'Catégorie', 'Récurrence', 'Prélevé le']}
                 rows={group.lines.map((line) => ({
                   line,
-                  cells: [line.bill.category ?? '—', expenseHow(line)],
+                  cells: [line.bill.category ?? '—', expenseHow(line), line.bill.day ? `${line.bill.day} du mois` : '—'],
                   amount: `${fmtSigned(-line.amount)} €`,
                 }))}
                 onEdit={(line) => edit(line, 'expense')}
@@ -104,8 +106,22 @@ const incomeHow = ({ bill }: OverviewLine) =>
 
 const expenseHow = ({ bill, amount }: OverviewLine) => {
   if (bill.linked) return !bill.linked.name ? 'Crédit supprimé' : amount === 0 ? 'Rien ce mois-ci' : 'Mensualité de crédit'
+  if (bill.scheduled) return `${fmtAmount(bill.scheduled.amount)} € par ${bill.scheduled.period === 'year' ? 'an' : 'trimestre'}`
+  if (bill.period === 'quarter') return `${fmtAmount(Math.abs(bill.value))} € par trimestre`
   return bill.period === 'year' ? `${fmtAmount(Math.abs(bill.value))} € par an` : 'Mensuel'
 }
+
+function NextDebit({ debit, view }: { debit: Debit | undefined; view: MonthView }) {
+  return (
+    <Link to="/prelevements" className="figure">
+      <span className="label">Prochain prélèvement</span>
+      <b>{debit ? `Le ${debit.day} ${SHORT_MONTH.format(new Date(view.year, view.month, 1))}` : '—'}</b>
+      <span className="small">{debit ? `${billName(debit.line.bill)} · ${fmtAmount(-debit.amount)} €` : 'Aucun prélèvement daté à venir'}</span>
+    </Link>
+  )
+}
+
+const SHORT_MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' })
 
 type Row = { line: OverviewLine; cells: string[]; amount: string }
 

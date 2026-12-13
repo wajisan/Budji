@@ -18,13 +18,13 @@ describe('lignes liées à un crédit', () => {
   })
 
   it('compte la mensualité en dépense sous le nom du crédit', () => {
-    const [resolved] = resolveMonth([car], { daysOf: () => 0, loanOf: () => ({ name: 'Prêt auto', payment: 100 }) })
+    const [resolved] = resolveMonth([car], { month: 0, daysOf: () => 0, loanOf: () => ({ name: 'Prêt auto', payment: 100 }) })
     expect(balance(resolved.bills)).toBe(-100)
     expect(resolved.bills[0].label).toBe('Prêt auto')
   })
 
   it('signale un crédit supprimé sans rien compter', () => {
-    const [resolved] = resolveMonth([car], { daysOf: () => 0, loanOf: () => undefined })
+    const [resolved] = resolveMonth([car], { month: 0, daysOf: () => 0, loanOf: () => undefined })
     expect(balance(resolved.bills)).toBe(0)
     expect(resolved.bills[0].label).toBe('Crédit supprimé')
   })

@@ -9,8 +9,12 @@ export type Bill = {
   kind?: LedgerSide
   /** Bloc d'affichage (« Courantes », « Salaire »…). Absent : sans catégorie. */
   category?: string
-  /** `year` : montant annuel, compté au douzième. `day` : TJM. `loan` : mensualité d'un crédit. Absent : mensuel. */
-  period?: 'year' | 'day' | 'loan'
+  /** `quarter`, `year` : montant trimestriel ou annuel. `day` : TJM. `loan` : mensualité d'un crédit. Absent : mensuel. */
+  period?: 'quarter' | 'year' | 'day' | 'loan'
+  /** Ligne trimestrielle ou annuelle : mois (1 à 12) d'une échéance. Absent : réparti sur tous les mois. */
+  due?: number
+  /** Jour du mois où la ligne tombe (1 à 31). Absent : budget sans date. */
+  day?: number
   /** Ligne liée : identifiant du crédit dans le module Crédits. */
   loan?: string
   /** Ligne au TJM : calendrier du CRA qui donne ses jours travaillés. */
@@ -21,6 +25,8 @@ export type Bill = {
   daily?: { tjm: number; days: number; charges: number; calendar: string }
   /** Crédit d'une ligne liée pour un mois donné (`resolveMonth`) ; `name` absent s'il a été supprimé. Jamais enregistré. */
   linked?: { id: string; name?: string }
+  /** Ligne à échéance (`due`) chiffrée pour un mois par `resolveMonth`, jamais enregistré. */
+  scheduled?: { period: 'quarter' | 'year'; amount: number; due: number }
 }
 
 /** Carnet, ou dossier : des lignes et, par leur `parentId`, des sous-dossiers. */
@@ -43,4 +49,6 @@ export type DraftBill = {
   calendar?: string
   charges?: string
   loan?: string
+  due?: number
+  day?: string
 }

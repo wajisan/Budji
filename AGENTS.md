@@ -6,9 +6,9 @@ Outil perso de freelance, 100 % navigateur : budget (carnets de revenus et dépe
 
 | Dossier | Rôle |
 |---|---|
-| `src/app/` | Routeur (`App.tsx`, un chunk chargé à la demande par module) et cadre (`Layout.tsx`) : à partir de 900 px, barre latérale (`Sidebar.tsx` : vues, dossiers, thème) ; sinon onglets en bas (Budgets, Calendrier) |
+| `src/app/` | Routeur (`App.tsx`, un chunk chargé à la demande par module) et cadre (`Layout.tsx`) : à partir de 900 px, barre latérale (`Sidebar.tsx` : vues, dossiers, thème) ; sinon onglets en bas (Budgets, Calendrier, Prélèvements) |
 | `src/shared/` | Transverse : `theme/` (tokens noir/blanc de bigbody, styles communs), `storage/` (`createPersistedStore`), `ui/` (Screen, Sheet, ConfirmDialog, Collapse, Segmented, icônes), `lib/` (formats, ids) |
-| `src/modules/budget/` | Ex-Budji. Dossiers imbriqués (`parentId`) : total = lignes + sous-dossiers comptés (`model/tree.ts`). Liste sur mobile ; à partir de 900 px, arborescence dans la barre latérale (`FolderNav`) et blocs par catégorie du dossier choisi. Aperçu du mois (`model/overview.ts`) : écran d'accueil `/` en large, haut de l'écran Budgets sur mobile (d'où s'ouvrent aussi les crédits). Lignes au TJM (`period: 'day'`, calendriers du CRA) et lignes liées à un crédit (`period: 'loan'`) chiffrées par mois (`model/resolve.ts`). Clé localStorage `tables` |
+| `src/modules/budget/` | Ex-Budji. Dossiers imbriqués (`parentId`) : total = lignes + sous-dossiers comptés (`model/tree.ts`). Liste sur mobile ; à partir de 900 px, arborescence dans la barre latérale (`FolderNav`) et blocs par catégorie du dossier choisi. Aperçu du mois (`model/overview.ts`) : écran d'accueil `/` en large, haut de l'écran Budgets sur mobile (d'où s'ouvrent aussi les crédits). Prélèvements (`day`, `model/debits.ts`) ; échéances trimestrielles ou annuelles (`due` : entières le mois dû, sinon réparties). Lignes au TJM (`period: 'day'`, calendriers du CRA) et lignes liées à un crédit (`period: 'loan'`) chiffrées par mois (`model/resolve.ts`). Clé localStorage `tables` |
 | `src/modules/cra/` | Ex-cranr. Clé `cranr` : calendrier principal à la racine, ceux des autres lignes freelance sous `others` |
 | `src/modules/loans/` | Ex-Amorti. Clé `credits` (+ anciennes clés à plat `credit`, `taux`… relues en secours) |
 

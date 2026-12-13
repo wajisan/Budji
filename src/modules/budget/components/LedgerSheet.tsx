@@ -17,6 +17,8 @@ type Props = {
 
 const EMPTY: DraftBill = { label: '', amount: '' }
 
+const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
+
 /** Édite les lignes d'un côté d'un carnet sur un brouillon ; rien n'est enregistré avant « Enregistrer ». */
 export function LedgerSheet({ notebook, side, category, onClose }: Props) {
   const blank: DraftBill = category ? { ...EMPTY, category } : EMPTY
@@ -35,9 +37,10 @@ export function LedgerSheet({ notebook, side, category, onClose }: Props) {
     else change(index, { category: next })
   }
   const changePeriod = (index: number, draft: DraftBill, next: string) => {
-    const period = next === 'year' || next === 'day' || next === 'loan' ? next : undefined
+    const period = next === 'quarter' || next === 'year' || next === 'day' || next === 'loan' ? next : undefined
     if (period === 'day') change(index, { period, category: draft.category ?? 'Freelance' })
     else if (period === 'loan') change(index, { period, amount: '', category: draft.category ?? 'Crédit', loan: draft.loan ?? loans[0]?.id })
+    else if (period === 'quarter') change(index, { period, due: draft.due ?? new Date().getMonth() + 1 })
     else change(index, { period })
   }
   const remove = (index: number) => setDrafts((all) => all.filter((_, i) => i !== index))
@@ -68,6 +71,7 @@ export function LedgerSheet({ notebook, side, category, onClose }: Props) {
               </select>
               <select className="text-in" aria-label="Périodicité" value={draft.period ?? 'month'} onChange={(e) => changePeriod(index, draft, e.target.value)}>
                 <option value="month">Par mois</option>
+                <option value="quarter">Par trimestre</option>
                 <option value="year">Par an</option>
                 {side === 'income' && <option value="day">TJM × jours</option>}
                 {side === 'expense' && (loans.length > 0 || draft.period === 'loan') && <option value="loan">Crédit lié</option>}
@@ -78,6 +82,16 @@ export function LedgerSheet({ notebook, side, category, onClose }: Props) {
                   {loans.map((loan) => <option key={loan.id} value={loan.id}>{loan.name}</option>)}
                 </select>
               )}
+              {(draft.period === 'quarter' || draft.period === 'year') && (
+                <select className="text-in ledger-loan" aria-label="Mois d'échéance" value={draft.due ?? ''} onChange={(e) => change(index, { due: Number(e.target.value) || undefined })}>
+                  <option value="">Réparti sur chaque mois</option>
+                  {MONTHS.map((name, i) => <option key={name} value={i + 1}>{draft.period === 'year' ? `Tombe en ${name}` : `Tombe en ${name}, puis tous les 3 mois`}</option>)}
+                </select>
+              )}
+              <label className="ledger-charges">
+                <span className="small">{side === 'income' ? 'Reçu le (jour du mois)' : 'Prélevé le (jour du mois)'}</span>
+                <input className="text-in amount" placeholder="—" inputMode="numeric" value={draft.day ?? ''} onChange={(e) => change(index, { day: e.target.value })} />
+              </label>
               {draft.period === 'day' && (
                 <label className="ledger-charges">
                   <span className="small">Cotisations en % (facultatif)</span>

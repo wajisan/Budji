@@ -30,6 +30,7 @@ export const LeaveIcon = (p: P) => <Icon {...p}><path d="M12 21V10" /><path d="M
 
 /** Icônes de la barre de navigation. */
 export const ChartIcon = (p: P) => <Icon {...p}><path d="M12 3a9 9 0 1 0 9 9h-9z" /><path d="M15 3.5A9 9 0 0 1 20.5 9H15z" /></Icon>
+export const DebitIcon = (p: P) => <Icon {...p}><path d="M7 4v15M3 8l4-4 4 4M17 20V5M13 16l4 4 4-4" /></Icon>
 export const WalletIcon = (p: P) => <Icon {...p}><rect x="3" y="6" width="18" height="14" rx="3" /><path d="M3 10h18M16 15h2" /></Icon>
 export const CalendarIcon = (p: P) => <Icon {...p}><rect x="4" y="5" width="16" height="15" rx="3" /><path d="M4 10h16M9 3v4M15 3v4M8 14h2M14 14h2M8 17h2" /></Icon>
 export const LoanIcon = (p: P) => <Icon {...p}><path d="M4 10l8-6 8 6" /><path d="M6 10v9h12v-9" /><path d="M10 19v-5h4v5" /></Icon>

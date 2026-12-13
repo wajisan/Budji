@@ -12,6 +12,7 @@ export function useResolvedNotebooks(view: MonthView) {
   return useMemo(
     () =>
       resolveMonth(notebooks, {
+        month: view.month,
         daysOf: (id) => monthWorkedDays(calendars, id, view),
         loanOf: (id) => {
           const loan = loans.find((l) => l.id === id)
