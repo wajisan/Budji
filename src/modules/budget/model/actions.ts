@@ -1,4 +1,5 @@
 import { replaceSide } from './bills'
+import { assignCalendars } from './freelance'
 import { detach, reparent } from './tree'
 import { createNotebook, notebooksStore } from './storage'
 import type { DraftBill, LedgerSide, Notebook } from './types'
@@ -22,7 +23,9 @@ export function renameNotebook(id: string, name: string): void {
 }
 
 export function saveSide(id: string, side: LedgerSide, drafts: readonly DraftBill[]): void {
-  update(id, (n) => ({ ...n, bills: replaceSide(n.bills, side, drafts) }))
+  notebooksStore.set((all) =>
+    all.map((n) => (n.id === id ? { ...n, bills: assignCalendars(all, id, replaceSide(n.bills, side, drafts)) } : n)),
+  )
 }
 
 export function removeNotebook(id: string): void {

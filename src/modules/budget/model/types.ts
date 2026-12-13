@@ -9,8 +9,14 @@ export type Bill = {
   kind?: LedgerSide
   /** Bloc d'affichage (« Courantes », « Salaire »…). Absent : sans catégorie. */
   category?: string
-  /** Montant saisi à l'année, compté au douzième. Absent : mensuel. */
-  period?: 'year'
+  /** `year` : montant annuel, compté au douzième. `day` : TJM. Absent : mensuel. */
+  period?: 'year' | 'day'
+  /** Ligne au TJM : calendrier du CRA qui donne ses jours travaillés. */
+  calendar?: string
+  /** Ligne au TJM : part retirée du chiffre d'affaires, en %. */
+  charges?: number
+  /** Détail du calcul d'une ligne au TJM pour un mois donné (`resolveMonth`), jamais enregistré. */
+  daily?: { tjm: number; days: number; charges: number; calendar: string }
 }
 
 /** Carnet, ou dossier : des lignes et, par leur `parentId`, des sous-dossiers. */
@@ -24,4 +30,12 @@ export type Notebook = {
 }
 
 /** Ligne en cours d'édition : le montant reste une chaîne tant que l'utilisateur tape. */
-export type DraftBill = { label: string; amount: string; category?: string; period?: 'year' }
+export type DraftBill = {
+  label: string
+  /** Montant, ou TJM si `period` vaut `day`. */
+  amount: string
+  category?: string
+  period?: Bill['period']
+  calendar?: string
+  charges?: string
+}

@@ -1,5 +1,6 @@
 import { memo } from 'react'
 import { fmtAmount, fmtSigned } from '../../../shared/lib/format'
+import { CalendarIcon } from '../../../shared/ui/Icons'
 import { toggleCounted } from '../model/actions'
 import { balance, billsOfSide, monthly } from '../model/bills'
 import type { LedgerSide, Notebook } from '../model/types'
@@ -10,6 +11,8 @@ type Props = {
   depth: number
   /** Total sous-dossiers compris ; absent s'il n'y en a pas. */
   total?: number
+  /** Présent si le carnet a des lignes au TJM. */
+  onCalendar?: (id: string) => void
   /** `side: null` ouvre le renommage. Doit rester stable pour que `memo` serve. */
   onEdit: (target: { id: string; side: LedgerSide | null }) => void
 }
@@ -19,7 +22,7 @@ const SIDES: { side: LedgerSide; title: string }[] = [
   { side: 'expense', title: 'Dépenses' },
 ]
 
-export const NotebookCard = memo(function NotebookCard({ notebook, depth, total, onEdit }: Props) {
+export const NotebookCard = memo(function NotebookCard({ notebook, depth, total, onCalendar, onEdit }: Props) {
   const { name, bills, countMe } = notebook
   return (
     <article className={countMe ? 'notebook' : 'notebook excluded'} style={{ marginLeft: depth * 16 }}>
@@ -38,13 +41,19 @@ export const NotebookCard = memo(function NotebookCard({ notebook, depth, total,
           <ul>
             {billsOfSide(bills, side).map((bill, index) => (
               <li key={index}>
-                <span>{bill.label}</span>
+                <span>{bill.daily ? `${bill.label || 'Freelance'} · ${bill.daily.days} j` : bill.label}</span>
                 <span className="num">{fmtAmount(Math.abs(monthly(bill)))} €</span>
               </li>
             ))}
           </ul>
         </button>
       ))}
+
+      {onCalendar && (
+        <button type="button" className="link-btn notebook-calendar" onClick={() => onCalendar(notebook.id)}>
+          <CalendarIcon size={18} /> Calendrier
+        </button>
+      )}
 
       <footer className="notebook-foot">
         <span className="label">Solde</span>

@@ -1,31 +1,41 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { businessDaysInMonth } from './businessDays'
+import { pickCalendar, putCalendar } from './calendars'
 import { currentMonth, sameMonth, shiftMonth } from './dates'
 import { ensureSeeded, isMonthBlank, paintSpan, sweepMonth, workedDays } from './days'
 import { craStore } from './storage'
 import type { CraDays, DateKey, Mode, MonthView, StrokeOp } from './types'
 
-/** État de l'écran CRA : mois affiché (non persisté, toujours le mois en cours à l'ouverture), pinceau et jours. */
-export function useCra() {
-  const days = craStore.use()
-  const [view, setView] = useState<MonthView>(currentMonth)
+/** État d'un calendrier affiché : pinceau et jours. Le mois vient de l'appelant. */
+export function useCra(calendarId: string, view: MonthView, onViewChange: (view: MonthView) => void) {
+  const state = craStore.use()
+  const days = useMemo(() => pickCalendar(state, calendarId), [state, calendarId])
   const [mode, setMode] = useState<Mode>('absence')
 
-  // Chaque mois affiché est pré-rempli à sa première visite.
-  useEffect(() => craStore.set((d) => ensureSeeded(d, view)), [view])
-  useEffect(() => followCalendarMonth(() => setView(currentMonth())), [])
+  const change = useCallback(
+    (next: (days: CraDays) => CraDays) =>
+      craStore.set((current) => {
+        const before = pickCalendar(current, calendarId)
+        const after = next(before)
+        // Comparer avant d'écrire : le calendrier principal est reconstruit à chaque lecture.
+        return after === before ? current : putCalendar(current, calendarId, after)
+      }),
+    [calendarId],
+  )
 
-  const shift = useCallback((delta: number) => setView((v) => shiftMonth(v, delta)), [])
-  const today = useCallback(() => setView(currentMonth()), [])
-  const sweep = useCallback(() => craStore.set((d) => sweepMonth(d, view)), [view])
+  // Chaque mois affiché est pré-rempli à sa première visite.
+  useEffect(() => change((d) => ensureSeeded(d, view)), [view, change])
+
+  const shift = useCallback((delta: number) => onViewChange(shiftMonth(view, delta)), [view, onViewChange])
+  const today = useCallback(() => onViewChange(currentMonth()), [onViewChange])
+  const sweep = useCallback(() => change((d) => sweepMonth(d, view)), [view, change])
   const paint = useCallback(
-    (base: CraDays, anchor: DateKey, end: DateKey, op: StrokeOp, strokeMode: Mode) => craStore.set(paintSpan(base, anchor, end, op, strokeMode)),
-    [],
+    (base: CraDays, anchor: DateKey, end: DateKey, op: StrokeOp, strokeMode: Mode) => change(() => paintSpan(base, anchor, end, op, strokeMode)),
+    [change],
   )
 
   return {
     days,
-    view,
     mode,
     setMode,
     isCurrentMonth: sameMonth(view, currentMonth()),
@@ -36,23 +46,5 @@ export function useCra() {
     today,
     sweep,
     paint,
-  }
-}
-
-// Une PWA peut rester en mémoire des semaines : au retour au premier plan, on suit le mois réel s'il a changé.
-function followCalendarMonth(onMonthChange: () => void): () => void {
-  let seen = currentMonth()
-  const check = () => {
-    if (document.visibilityState !== 'visible') return
-    const now = currentMonth()
-    if (sameMonth(now, seen)) return
-    seen = now
-    onMonthChange()
-  }
-  document.addEventListener('visibilitychange', check)
-  window.addEventListener('focus', check)
-  return () => {
-    document.removeEventListener('visibilitychange', check)
-    window.removeEventListener('focus', check)
   }
 }

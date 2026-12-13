@@ -24,6 +24,13 @@ export function LedgerSheet({ notebook, side, category, onClose }: Props) {
 
   const change = (index: number, patch: Partial<DraftBill>) =>
     setDrafts((all) => all.map((d, i) => (i === index ? { ...d, ...patch } : d)))
+  // Choisir « Freelance » sur une ligne sans montant propose le TJM, et inversement.
+  const changeCategory = (index: number, draft: DraftBill, next: string | undefined) =>
+    change(index, next === 'Freelance' && !draft.amount ? { category: next, period: 'day' } : { category: next })
+  const changePeriod = (index: number, draft: DraftBill, next: string) => {
+    const period = next === 'year' || next === 'day' ? next : undefined
+    change(index, period === 'day' && !draft.category ? { period, category: 'Freelance' } : { period })
+  }
   const remove = (index: number) => setDrafts((all) => all.filter((_, i) => i !== index))
   const save = () => {
     saveSide(notebook.id, side, drafts)
@@ -41,19 +48,26 @@ export function LedgerSheet({ notebook, side, category, onClose }: Props) {
         {drafts.map((draft, index) => (
           <li key={index}>
             <input className="text-in" placeholder="Libellé" aria-label="Libellé" value={draft.label} onChange={(e) => change(index, { label: e.target.value })} />
-            <input className="text-in amount" placeholder="0" aria-label="Montant en euros" inputMode="decimal" value={draft.amount} onChange={(e) => change(index, { amount: e.target.value })} />
+            <input className="text-in amount" placeholder={draft.period === 'day' ? 'TJM' : '0'} aria-label={draft.period === 'day' ? 'TJM en euros' : 'Montant en euros'} inputMode="decimal" value={draft.amount} onChange={(e) => change(index, { amount: e.target.value })} />
             <button type="button" className="icon-btn" aria-label="Supprimer la ligne" onClick={() => remove(index)}>
               <TrashIcon size={20} />
             </button>
             <div className="ledger-edit-meta">
-              <select className="text-in" aria-label="Catégorie" value={draft.category ?? ''} onChange={(e) => change(index, { category: e.target.value || undefined })}>
+              <select className="text-in" aria-label="Catégorie" value={draft.category ?? ''} onChange={(e) => changeCategory(index, draft, e.target.value || undefined)}>
                 <option value="">{NO_CATEGORY}</option>
                 {categoryOptions(side, draft.category).map((name) => <option key={name}>{name}</option>)}
               </select>
-              <select className="text-in" aria-label="Périodicité" value={draft.period ?? 'month'} onChange={(e) => change(index, { period: e.target.value === 'year' ? 'year' : undefined })}>
+              <select className="text-in" aria-label="Périodicité" value={draft.period ?? 'month'} onChange={(e) => changePeriod(index, draft, e.target.value)}>
                 <option value="month">Par mois</option>
                 <option value="year">Par an</option>
+                {side === 'income' && <option value="day">TJM × jours</option>}
               </select>
+              {draft.period === 'day' && (
+                <label className="ledger-charges">
+                  <span className="small">Cotisations en % (facultatif)</span>
+                  <input className="text-in amount" placeholder="0" inputMode="decimal" value={draft.charges ?? ''} onChange={(e) => change(index, { charges: e.target.value })} />
+                </label>
+              )}
             </div>
           </li>
         ))}

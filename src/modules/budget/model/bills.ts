@@ -13,6 +13,8 @@ export function billsOfSide(bills: readonly Bill[], side: LedgerSide): Bill[] {
 
 /** Montant mensuel signé d'une ligne. */
 export function monthly(bill: Bill): number {
+  // Une ligne au TJM n'a de montant mensuel qu'une fois passée par `resolveMonth`.
+  if (bill.period === 'day') return 0
   return bill.period === 'year' ? bill.value / 12 : bill.value
 }
 
@@ -27,12 +29,17 @@ export function sideTotal(bills: readonly Bill[], side: LedgerSide): number {
 }
 
 /** Construit une ligne à partir d'une saisie ; le montant saisi est toujours positif, le côté donne le signe. */
-export function toBill(side: LedgerSide, label: string, amount: number | string, extra: Pick<Bill, 'category' | 'period'> = {}): Bill {
+export function toBill(side: LedgerSide, label: string, amount: number | string, extra: Pick<Bill, 'category' | 'period' | 'calendar' | 'charges'> = {}): Bill {
   const n = Math.abs(Number(String(amount).replace(',', '.')))
   const abs = Number.isFinite(n) ? round2(n) : 0
   const bill: Bill = abs === 0 ? { label, value: 0, kind: side } : { label, value: side === 'income' ? abs : -abs }
   if (extra.category) bill.category = extra.category
-  if (extra.period) bill.period = extra.period
+  // Le TJM est un revenu : côté dépenses la périodicité est ignorée.
+  if (extra.period === 'year' || (extra.period === 'day' && side === 'income')) bill.period = extra.period
+  if (bill.period === 'day') {
+    if (extra.calendar) bill.calendar = extra.calendar
+    if (extra.charges) bill.charges = extra.charges
+  }
   return bill
 }
 
@@ -40,7 +47,15 @@ export function toDraft(bill: Bill): DraftBill {
   const draft: DraftBill = { label: bill.label, amount: bill.value === 0 ? '' : String(Math.abs(bill.value)) }
   if (bill.category) draft.category = bill.category
   if (bill.period) draft.period = bill.period
+  if (bill.calendar) draft.calendar = bill.calendar
+  if (bill.charges) draft.charges = String(bill.charges)
   return draft
+}
+
+/** Pourcentage de cotisations, ramené entre 0 et 100. */
+export function parseCharges(input: string | number | undefined): number | undefined {
+  const n = Number(String(input ?? '').replace(',', '.'))
+  return Number.isFinite(n) && n > 0 ? Math.min(100, round2(n)) : undefined
 }
 
 export function isDraftEmpty(draft: DraftBill): boolean {
@@ -51,6 +66,6 @@ export function isDraftEmpty(draft: DraftBill): boolean {
 /** Remplace les lignes d'un côté par le brouillon édité ; les lignes vides sont abandonnées. */
 export function replaceSide(bills: readonly Bill[], side: LedgerSide, drafts: readonly DraftBill[]): Bill[] {
   const kept = bills.filter((bill) => sideOf(bill) !== side)
-  const edited = drafts.filter((d) => !isDraftEmpty(d)).map((d) => toBill(side, d.label.trim(), d.amount, d))
+  const edited = drafts.filter((d) => !isDraftEmpty(d)).map((d) => toBill(side, d.label.trim(), d.amount, { ...d, charges: parseCharges(d.charges) }))
   return side === 'income' ? [...edited, ...kept] : [...kept, ...edited]
 }

@@ -1,6 +1,7 @@
 import { newId } from '../../../shared/lib/ids'
 import { createPersistedStore } from '../../../shared/storage/persistedStore'
 import { isRecord, readString } from '../../../shared/storage/guards'
+import { parseCharges } from './bills'
 import type { Bill, Notebook } from './types'
 
 /** Clé historique de Budji : les carnets déjà saisis sont retrouvés tels quels. */
@@ -68,7 +69,12 @@ function readBill(raw: unknown): Bill {
   const bill: Bill = { label: readString(raw.label), value }
   if (value === 0 && (raw.kind === 'income' || raw.kind === 'expense')) bill.kind = raw.kind
   if (typeof raw.category === 'string' && raw.category) bill.category = raw.category
-  if (raw.period === 'year') bill.period = 'year'
+  if (raw.period === 'year' || raw.period === 'day') bill.period = raw.period
+  if (bill.period === 'day') {
+    if (typeof raw.calendar === 'string' && raw.calendar) bill.calendar = raw.calendar
+    const charges = parseCharges(typeof raw.charges === 'number' ? raw.charges : undefined)
+    if (charges) bill.charges = charges
+  }
   return bill
 }
 

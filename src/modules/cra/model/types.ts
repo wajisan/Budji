@@ -19,3 +19,9 @@ export type CraDays = {
   /** Mois `YYYY-MM` déjà pré-remplis avec leurs jours ouvrés. */
   seeded: string[]
 }
+
+/**
+ * Tout ce qui est stocké sous la clé `cranr` : le calendrier principal à la racine (format
+ * historique) et, à côté, ceux des autres lignes freelance du budget.
+ */
+export type CraState = CraDays & { others?: Record<string, CraDays> }
