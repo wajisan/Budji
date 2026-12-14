@@ -9,10 +9,10 @@ type Props = {
   days: CraDays
   mode: Mode
   isCurrentMonth: boolean
-  blank: boolean
+  canReset: boolean
   onShift: (delta: number) => void
   onToday: () => void
-  onSweep: () => void
+  onReset: () => void
   onPaint: PaintHandler
 }
 
@@ -24,11 +24,11 @@ export function Calendar(props: Props) {
       <MonthNav
         label={monthLabel(props.view)}
         isCurrentMonth={props.isCurrentMonth}
-        blank={props.blank}
+        canReset={props.canReset}
         onPrev={() => props.onShift(-1)}
         onNext={() => props.onShift(1)}
         onToday={props.onToday}
-        onSweep={props.onSweep}
+        onReset={props.onReset}
       />
       <CalendarGrid cells={cells} days={props.days} mode={props.mode} onPaint={props.onPaint} />
     </section>

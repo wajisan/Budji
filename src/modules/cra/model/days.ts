@@ -33,6 +33,11 @@ export function sweepMonth(days: CraDays, view: MonthView): CraDays {
   return isMonthBlank(days, view) ? fillMonth(days, view) : emptyMonth(days, view)
 }
 
+/** Remet le mois à son état de départ : tous ses jours ouvrés travaillés, aucun congé. */
+export function resetMonth(days: CraDays, view: MonthView): CraDays {
+  return fillMonth(days, view)
+}
+
 function emptyMonth(days: CraDays, view: MonthView): CraDays {
   const of = inMonth(view)
   return { ...days, presence: days.presence.filter((k) => !of(k)), absences: days.absences.filter((k) => !of(k)) }

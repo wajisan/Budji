@@ -1,6 +1,6 @@
 import { fromDraft, toBill } from './bills'
 import type { EntityColor } from './colors'
-import { moveLine, putLine, type LineRef } from './lines'
+import { moveLine, putLine, reorderLine, type LineRef } from './lines'
 import { detach, reparent } from './tree'
 import { createNotebook, notebooksStore } from './storage'
 import type { Bill, DraftBill, Notebook } from './types'
@@ -40,15 +40,21 @@ export function dropLine(from: LineRef, to: string): void {
   notebooksStore.set((all) => moveLine(all, from, to))
 }
 
-export function addBill(id: string, bill: Bill): void {
-  update(id, (n) => ({ ...n, bills: [...n.bills, bill] }))
+/** La ligne `from` prend la position `to` dans son dossier. */
+export function orderLine(from: LineRef, to: number): void {
+  notebooksStore.set((all) => reorderLine(all, from, to))
 }
 
-/** Change le TJM et les cotisations de la ligne au TJM à cette position. */
-export function setDailyRate(id: string, index: number, rate: string, charges: number | undefined): void {
+/** Une ligne ajoutée va en tête de son dossier. */
+export function addBill(id: string, bill: Bill): void {
+  update(id, (n) => ({ ...n, bills: [bill, ...n.bills] }))
+}
+
+/** Change le TJM de la ligne au TJM à cette position. */
+export function setDailyRate(id: string, index: number, rate: string): void {
   update(id, (n) => ({
     ...n,
-    bills: n.bills.map((bill, i) => (i === index && bill.period === 'day' ? toBill('income', bill.label, rate, { ...bill, charges }) : bill)),
+    bills: n.bills.map((bill, i) => (i === index && bill.period === 'day' ? toBill('income', bill.label, rate, bill) : bill)),
   }))
 }
 

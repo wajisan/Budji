@@ -54,12 +54,17 @@ export function PrelevementsScreen() {
                 </thead>
                 <tbody>
                   {debits.map((debit, index) => (
-                    <tr key={index} onClick={() => edit(debit)}>
+                    <tr key={index} tabIndex={0} onClick={() => edit(debit)} onKeyDown={(event) => event.key === 'Enter' && edit(debit)}>
                       <td>{debit.day ?? '—'}</td>
                       <th scope="row">
-                        <button type="button">{billName(debit.line.bill)}</button>
+                        <span className="line-name">
+                          {billName(debit.line.bill)}
+                          {debit.line.bill.linked && <span className="tag">Crédit</span>}
+                        </span>
                       </th>
-                      <td>{debit.line.folder.name || 'Sans titre'}</td>
+                      <td>
+                        <span className="chip">{debit.line.folder.name || 'Sans titre'}</span>
+                      </td>
                       <td className="num">{debit.amount > 0 ? '+' : ''}{fmtSigned(debit.amount)} €</td>
                       <td className="num">{fmtSigned(debit.after)} €</td>
                     </tr>

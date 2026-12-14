@@ -43,6 +43,18 @@ export function rootOf(all: readonly Notebook[], id: string): string {
   return current?.id ?? id
 }
 
+/** Chemin d'un dossier, de sa racine jusqu'à lui (noms vides : « Sans titre »), ex. « Pro / Missions ». */
+export function folderTrail(all: readonly Notebook[], id: string): string {
+  const byId = new Map(all.map((n) => [n.id, n]))
+  const names: string[] = []
+  const seen = new Set<string>()
+  for (let current = byId.get(id); current && !seen.has(current.id); current = current.parentId ? byId.get(current.parentId) : undefined) {
+    seen.add(current.id)
+    names.unshift(current.name || 'Sans titre')
+  }
+  return names.join(' / ')
+}
+
 /** Parents possibles : tout sauf le dossier lui-même et sa descendance. */
 export function parentCandidates(all: readonly Notebook[], id: string): { notebook: Notebook; depth: number }[] {
   const own = new Set([id, ...flatten(all, id).map((item) => item.notebook.id)])

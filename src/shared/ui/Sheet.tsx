@@ -6,16 +6,18 @@ type Props = {
   onClose: () => void
   /** Bas de feuille : bouton principal, actions. */
   footer?: ReactNode
+  /** Panneau à droite en vue large (plein écran sur mobile) ; un clic à côté le ferme. */
+  side?: boolean
   children: ReactNode
 }
 
 /** Feuille plein écran (édition), fermée par la croix ou Échap. */
-export function Sheet({ title, onClose, footer, children }: Props) {
+export function Sheet({ title, onClose, footer, side = false, children }: Props) {
   const titleId = useId()
   useEscape(onClose)
   useBodyScrollLock()
   return (
-    <div className="sheet-backdrop">
+    <div className={side ? 'sheet-backdrop side-sheet' : 'sheet-backdrop'} onClick={side ? (event) => event.target === event.currentTarget && onClose() : undefined}>
       <div className="sheet" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className="head">
           <h1 id={titleId}>{title}</h1>

@@ -26,10 +26,11 @@ export function resolveMonth(all: Notebook[], sources: MonthSources): Notebook[]
 
 function resolveBill(bill: Bill, { daysOf, loanOf }: MonthSources): Bill {
   if (bill.period === 'day') {
-    const { period: _period, calendar = MAIN_CALENDAR, charges = 0, ...rest } = bill
+    // Les cotisations enregistrées sont gardées, mais plus déduites : elles reviendront plus tard.
+    const { period: _period, calendar = MAIN_CALENDAR, charges: _charges, ...rest } = bill
     const days = daysOf(calendar)
-    const value = round2(bill.value * days * (1 - charges / 100))
-    return { ...rest, value, ...(value === 0 ? { kind: 'income' as const } : {}), daily: { tjm: bill.value, days, charges, calendar } }
+    const value = round2(bill.value * days)
+    return { ...rest, value, ...(value === 0 ? { kind: 'income' as const } : {}), daily: { tjm: bill.value, days, calendar } }
   }
   if (bill.period === 'loan' && bill.loan) {
     const { period: _period, loan: id, ...rest } = bill

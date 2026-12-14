@@ -1,49 +1,68 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { FolderOptions } from './FolderOptions'
-import { fmtCents } from '../../../shared/lib/format'
+import { fmtCents, fmtSigned } from '../../../shared/lib/format'
 import { Screen } from '../../../shared/ui/Screen'
-import { Segmented } from '../../../shared/ui/Segmented'
 import { CraCalendar, MAIN_CALENDAR, monthLabel, useMonth, type MonthView } from '../../cra'
 import { addBill, addNotebook, setDailyRate } from '../model/actions'
-import { parseCharges, toBill } from '../model/bills'
+import { toBill } from '../model/bills'
 import { assignCalendars } from '../model/freelance'
 import { notebooksStore } from '../model/storage'
-import { flatten } from '../model/tree'
+import { flatten, folderTrail } from '../model/tree'
 import type { Bill, Notebook } from '../model/types'
 import { useEntityId, useEntityResolved, useEntityStored } from '../model/useEntity'
+import { billName } from './billText'
 import '../budget.css'
 
-/** Freelance & CRA : les jours travaillés à gauche, le revenu du mois qu'ils donnent à droite. */
+/**
+ * Calendrier : les jours travaillés à gauche ; à droite, toutes les lignes au TJM de l'entité avec leur chemin,
+ * et le TJM de celle choisie (`?ligne=` : son calendrier), prêt à changer.
+ */
 export function FreelanceScreen() {
   const [view, setView] = useMonth()
   const notebooks = useEntityResolved(view)
+  const [params, setParams] = useSearchParams()
   const lines = flatten(notebooks).flatMap(({ notebook }) =>
     notebook.bills.flatMap((bill, index) => (bill.daily ? [{ folder: notebook, bill, daily: bill.daily, index }] : [])),
   )
-  const [chosen, setChosen] = useState<string>()
-  const line = lines.find((l) => l.daily.calendar === chosen) ?? lines[0]
+  const line = lines.find((l) => l.daily.calendar === params.get('ligne')) ?? lines[0]
   const calendar = line?.daily.calendar ?? MAIN_CALENDAR
+  const choose = (id: string) => setParams({ ligne: id }, { replace: true })
 
   return (
     <Screen title="Calendrier">
       <div className="freelance">
-        {lines.length > 1 && (
-          <Segmented
-            label="Ligne freelance"
-            value={calendar}
-            options={lines.map((l) => ({ value: l.daily.calendar, label: l.bill.label || l.folder.name || 'Freelance' }))}
-            onChange={setChosen}
-          />
-        )}
         <div className="freelance-body">
           <div className="folder-calendar">
             <CraCalendar key={calendar} calendarId={calendar} view={view} onViewChange={setView} />
           </div>
-          {line ? (
-            <Income key={`${line.folder.id}-${line.index}`} folder={line.folder} index={line.index} bill={line.bill} daily={line.daily} view={view} />
-          ) : (
-            <NewIncome />
-          )}
+          <div className="col" style={{ gap: 20, minWidth: 0 }}>
+            {lines.length > 0 && (
+              <div className="tjm-lines" role="list" aria-label="Lignes au TJM">
+                {lines.map((l) => (
+                  <button
+                    key={l.daily.calendar}
+                    type="button"
+                    role="listitem"
+                    className="tjm-line"
+                    aria-current={l === line || undefined}
+                    onClick={() => choose(l.daily.calendar)}
+                  >
+                    <span className="stack">
+                      <span className="t">{billName(l.bill)}</span>
+                      <span className="small">{folderTrail(notebooks, l.folder.id)}</span>
+                    </span>
+                    <span className="v num">{fmtSigned(l.bill.value)} €</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {line ? (
+              <Income key={`${line.folder.id}-${line.index}`} folder={line.folder} index={line.index} bill={line.bill} daily={line.daily} view={view} />
+            ) : (
+              <NewIncome />
+            )}
+          </div>
         </div>
       </div>
     </Screen>
@@ -52,37 +71,26 @@ export function FreelanceScreen() {
 
 type IncomeProps = { folder: Notebook; index: number; bill: Bill; daily: NonNullable<Bill['daily']>; view: MonthView }
 
-/** Détail du calcul ; le TJM et les cotisations s'enregistrent à la saisie. */
+/** Détail du calcul ; le TJM s'enregistre à la saisie. */
 function Income({ folder, index, bill, daily, view }: IncomeProps) {
   const [rate, setRate] = useState(daily.tjm ? String(daily.tjm) : '')
-  const [charges, setCharges] = useState(daily.charges ? String(daily.charges) : '')
-  const gross = daily.tjm * daily.days
-  const save = (nextRate: string, nextCharges: string) => {
-    setRate(nextRate)
-    setCharges(nextCharges)
-    setDailyRate(folder.id, index, nextRate, parseCharges(nextCharges))
+  const save = (next: string) => {
+    setRate(next)
+    setDailyRate(folder.id, index, next)
   }
 
   return (
     <section className="panel" aria-label="Calcul du revenu">
-      <h2>Calcul du revenu</h2>
-      <div className="pair">
-        <label className="form-field">
-          <span className="label">TJM (€)</span>
-          <input className="text-in" inputMode="decimal" placeholder="0" value={rate} onChange={(e) => save(e.target.value, charges)} />
-        </label>
-        <label className="form-field">
-          <span className="label">Cotisations (%)</span>
-          <input className="text-in" inputMode="decimal" placeholder="0" value={charges} onChange={(e) => save(rate, e.target.value)} />
-        </label>
-      </div>
+      <h2>{billName(bill)}</h2>
+      <label className="form-field">
+        <span className="label">TJM (€)</span>
+        <input className="text-in" inputMode="decimal" placeholder="0" value={rate} onChange={(e) => save(e.target.value)} />
+      </label>
       <dl className="sums">
         <div><dt>Jours travaillés</dt><dd>{daily.days} j</dd></div>
-        <div><dt>Chiffre d'affaires HT</dt><dd>{fmtCents(gross)} €</dd></div>
-        <div><dt>Cotisations estimées</dt><dd>−{fmtCents(gross - bill.value)} €</dd></div>
       </dl>
       <div className="col" style={{ gap: 4 }}>
-        <span className="label">Net estimé</span>
+        <span className="label">Revenu du mois</span>
         <b className="remaining num">{fmtCents(bill.value)} €</b>
       </div>
       <p className="notice">
@@ -112,8 +120,8 @@ function NewIncome() {
           return
         }
         // Le calendrier de l'onglet CRA ne va qu'à une ligne de tout le budget : on le donne ici.
-        const bills = assignCalendars(notebooksStore.get(), folder.id, [...folder.bills, bill])
-        addBill(folder.id, bills[bills.length - 1])
+        const [placed] = assignCalendars(notebooksStore.get(), folder.id, [bill, ...folder.bills])
+        addBill(folder.id, placed)
       }}
     >
       <h2>Revenu freelance</h2>

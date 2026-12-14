@@ -11,8 +11,8 @@
 .day.empty { visibility: hidden; }
 .day.off { background: transparent; color: var(--ink-3); font-weight: 400; cursor: default; }
 .day.present { background: var(--ink); color: var(--on-ink); font-weight: 600; }
-/* Congé : case évidée, pour rester lisible en noir et blanc. */
-.day.absent { background: var(--bg); color: var(--ink); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--ink); text-decoration: line-through; }
+/* Jour rayé (congé) : case évidée et chiffre barré, pour rester lisible en noir et blanc. */
+.day.absent { background: var(--bg); color: var(--ink-3); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--line-strong); text-decoration: line-through 2px var(--ink-2); }
 .day:not(:disabled):not(.present):not(.absent):hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
 
 @media (max-height: 700px) {

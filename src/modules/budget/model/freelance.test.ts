@@ -13,10 +13,10 @@ const notebook: Notebook = {
 const days = (count: number): MonthSources => ({ month: 0, daysOf: () => count, loanOf: () => undefined })
 
 describe('lignes au TJM', () => {
-  it('chiffre le mois : TJM × jours, moins les cotisations', () => {
+  it('chiffre le mois : TJM × jours, sans les cotisations (gardées pour plus tard)', () => {
     const [resolved] = resolveMonth([notebook], days(20))
-    expect(balance(resolved.bills)).toBe(6750)
-    expect(resolved.bills[0].daily).toEqual({ tjm: 450, days: 20, charges: 25, calendar: 'main' })
+    expect(balance(resolved.bills)).toBe(9000)
+    expect(resolved.bills[0].daily).toEqual({ tjm: 450, days: 20, calendar: 'main' })
     expect(balance(resolveMonth([notebook], days(0))[0].bills)).toBe(0)
   })
 

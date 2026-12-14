@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react'
+import { useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { fmtAmount, fmtSigned } from '../../../shared/lib/format'
 import { useDesktop } from '../../../shared/lib/useMediaQuery'
@@ -7,13 +7,13 @@ import { Logo } from '../../../shared/ui/Logo'
 import { Screen } from '../../../shared/ui/Screen'
 import { Switch } from '../../../shared/ui/Switch'
 import { useMediaQuery } from '../../../shared/lib/useMediaQuery'
-import { monthLabel, useMonth, type MonthView } from '../../cra'
+import { useMonth, type MonthView } from '../../cra'
 import { addNotebook, toggleCounted } from '../model/actions'
 import { automaticTotal, daysInMonth, debitSchedule, nextDebit, type Debit } from '../model/debits'
 import { overview, type OverviewLine, type OverviewRow } from '../model/overview'
 import { folderPath, useEntityId, useEntityResolved, useEntityStored } from '../model/useEntity'
 import { billName, dailyDetail } from './billText'
-import { dragLine, useDropTarget } from './drag'
+import { dragLine, useDropTarget, useLineDrop } from './drag'
 import type { Editing } from './editing'
 import { LineSheet } from './LineSheet'
 import { NotebookSheet } from './NotebookSheet'
@@ -25,6 +25,7 @@ import '../budget.css'
 /**
  * Aperçu du mois d'un dossier (`?dossier=`, la racine de l'entité par défaut) : un seul tableau avec ses lignes, une
  * saisie directe, puis une ligne par sous-dossier, repliée de base, qui ouvre l'aperçu de ce sous-dossier.
+ * Le crayon devant le titre modifie le dossier ; les lignes se réordonnent en les glissant l'une sur l'autre.
  */
 export function ApercuScreen() {
   const desktop = useDesktop()
@@ -42,6 +43,7 @@ export function ApercuScreen() {
   const [special, setSpecial] = useState<string | null>(null)
   const narrow = useMediaQuery('(max-width: 640px)')
   const drop = useDropTarget()
+  const lineDrop = useLineDrop()
   const folder = shown.find((n) => n.id === params.get('dossier')) ?? shown[0]
   if (!folder) return null
 
@@ -53,6 +55,8 @@ export function ApercuScreen() {
 
   const openLine = ({ folder: owner, index, bill }: OverviewLine) => {
     if (bill.linked?.name) navigate(`/e/${entity}/credits/${bill.linked.id}`, { state: { back: here } })
+    // Une ligne au TJM s'ouvre au calendrier, son TJM prêt à changer.
+    else if (bill.daily) navigate(`/e/${entity}/cra?ligne=${encodeURIComponent(bill.daily.calendar)}`)
     else setEditing({ id: owner.id, mode: 'line', index })
   }
   const toggle = (id: string) =>
@@ -83,21 +87,40 @@ export function ApercuScreen() {
     }
   }
   const specialFolder = shown.find((n) => n.id === special)
+  const addButton = (id: string, name: string, onClick: () => void) => (
+    <button
+      type="button"
+      className="add-btn"
+      aria-label={`Ajouter une ligne dans ${name || 'Sans titre'}`}
+      aria-expanded={adding === id}
+      onClick={(event) => {
+        event.stopPropagation()
+        onClick()
+      }}
+    >
+      <PlusIcon size={18} />
+    </button>
+  )
 
   return (
     <Screen
       title={folder.name || 'Sans titre'}
       back={root ? undefined : folderPath(entity, folder.parentId!)}
-      lead={root && !desktop ? <Link to="/" aria-label="Changer d'entité"><Logo /></Link> : undefined}
+      lead={
+        <>
+          {root && !desktop && <Link to="/" aria-label="Changer d'entité"><Logo /></Link>}
+          <button type="button" className="icon-btn title-edit" aria-label="Modifier le dossier" onClick={() => setEditing({ id: folder.id, mode: 'folder' })}>
+            <PencilIcon size={18} />
+          </button>
+        </>
+      }
     >
       <div className="apercu">
-        <div className="folder-head">
-          <span className="label">Aperçu de {monthLabel(view).toLowerCase()}</span>
-          {!root && <Switch label="Compté" checked={folder.countMe} onChange={() => toggleCounted(folder.id)} />}
-          <button type="button" className="link-btn" onClick={() => setEditing({ id: folder.id, mode: 'folder' })}>
-            <PencilIcon size={16} /> Modifier
-          </button>
-        </div>
+        {!root && (
+          <div className="folder-head">
+            <Switch label="Compté" checked={folder.countMe} onChange={() => toggleCounted(folder.id)} />
+          </div>
+        )}
 
         <OverviewSummary data={data} automatic={automaticTotal(debits)} next={<NextDebit debit={nextDebit(debits, view)} view={view} />} />
 
@@ -105,29 +128,16 @@ export function ApercuScreen() {
           <table className="lines">
             <thead>
               <tr>
-                <th scope="col">
-                  <span className="line-name">
-                    Nom
-                    <button
-                      type="button"
-                      className="row-btn"
-                      aria-label={`Ajouter une ligne dans ${folder.name || 'Sans titre'}`}
-                      aria-expanded={adding === folder.id}
-                      onClick={() => setAdding(adding === folder.id ? null : folder.id)}
-                    >
-                      <PlusIcon size={16} />
-                    </button>
-                  </span>
-                </th>
+                <th scope="col">Nom</th>
                 <th scope="col" className="opt">Détail</th>
                 <th scope="col" className="opt">Le</th>
-                <th scope="col">Montant</th>
+                <th scope="col" className="add-cell">{addButton(folder.id, folder.name, () => setAdding(adding === folder.id ? null : folder.id))}</th>
               </tr>
             </thead>
             <tbody>
               {quickAdd(folder.id, folder.name)}
               {own.rows.map((row, index) => (
-                <Row key={index} row={row} onOpen={openLine} />
+                <Row key={index} row={row} onOpen={openLine} lineDrop={lineDrop} />
               ))}
             </tbody>
             {subfolders.map((table) => {
@@ -156,25 +166,23 @@ export function ApercuScreen() {
                         </button>
                         <FolderIcon size={16} />
                         <button type="button" className="title-link">{name}</button>
-                        <button
-                          type="button"
-                          className="row-btn"
-                          aria-label={`Ajouter une ligne dans ${name}`}
-                          aria-expanded={adding === id}
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            if (!open) toggle(id)
-                            setAdding(adding === id ? null : id)
-                          }}
-                        >
-                          <PlusIcon size={16} />
-                        </button>
                       </span>
                     </th>
-                    <td className="num">{fmtSigned(table.total)} €</td>
+                    <td className="num">
+                      <span className="total-add">
+                        {fmtSigned(table.total)} €
+                        {addButton(id, name, () => {
+                          if (!open) toggle(id)
+                          setAdding(adding === id ? null : id)
+                        })}
+                      </span>
+                    </td>
                   </tr>
                   {quickAdd(id, name)}
-                  {open && table.rows.map((row, index) => <Row key={index} row={row} nested drop={drop} />)}
+                  {open &&
+                    table.rows.map((row, index) => (
+                      <Row key={index} row={row} nested drop={drop} onFolder={(sub) => navigate(folderPath(entity, sub))} />
+                    ))}
                 </tbody>
               )
             })}
@@ -199,20 +207,40 @@ type RowProps = {
   nested?: boolean
   /** Un sous-sous-dossier affiché accepte aussi une ligne. */
   drop?: ReturnType<typeof useDropTarget>
+  /** Une ligne du dossier ouvert en reçoit une autre : changement d'ordre. */
+  lineDrop?: ReturnType<typeof useLineDrop>
+  /** Un sous-sous-dossier s'ouvre lui-même, pas le groupe qui le contient. */
+  onFolder?: (id: string) => void
 }
 
-function Row({ row, onOpen, nested, drop }: RowProps) {
+function Row({ row, onOpen, nested, drop, lineDrop, onFolder }: RowProps) {
+  const folder = row.folder
   return (
     <tr
       className={nested ? 'nested' : undefined}
-      data-excluded={(row.folder && !row.folder.countMe) || undefined}
-      {...(row.folder ? drop?.(row.folder.id) : undefined)}
+      data-excluded={(folder && !folder.countMe) || undefined}
+      {...(folder ? drop?.(folder.id) : undefined)}
+      {...(folder && onFolder
+        ? {
+            tabIndex: 0,
+            onClick: (event: MouseEvent) => {
+              event.stopPropagation()
+              onFolder(folder.id)
+            },
+            onKeyDown: (event: KeyboardEvent) => {
+              if (event.key !== 'Enter') return
+              event.stopPropagation()
+              onFolder(folder.id)
+            },
+          }
+        : undefined)}
       {...(onOpen && row.line
         ? {
             tabIndex: 0,
             onClick: () => onOpen(row.line),
             onKeyDown: (event: KeyboardEvent) => event.key === 'Enter' && onOpen(row.line),
             ...dragLine({ folder: row.line.folder.id, index: row.line.index }),
+            ...lineDrop?.({ folder: row.line.folder.id, index: row.line.index }),
           }
         : undefined)}
     >

@@ -94,10 +94,6 @@ export function FolderNav() {
       <button type="button" className="folder-add" onClick={add}>
         <PlusIcon size={16} /> Nouveau sous-dossier
       </button>
-      <div className="folders-total">
-        <span>Bénéfice</span>
-        <b className="num">{root ? fmtSigned(folderTotal(notebooks, root)) : '—'} €</b>
-      </div>
       {opened && <NotebookSheet notebook={opened} onClose={() => setCreated(null)} />}
     </nav>
   )

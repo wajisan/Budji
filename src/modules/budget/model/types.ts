@@ -20,10 +20,10 @@ export type Bill = {
   loan?: string
   /** Ligne au TJM : calendrier du CRA qui donne ses jours travaillés. */
   calendar?: string
-  /** Ligne au TJM : part retirée du chiffre d'affaires, en %. */
+  /** Ligne au TJM : part retirée du chiffre d'affaires, en %. Gardée, plus saisie ni déduite pour l'instant. */
   charges?: number
   /** Détail du calcul d'une ligne au TJM pour un mois donné (`resolveMonth`), jamais enregistré. */
-  daily?: { tjm: number; days: number; charges: number; calendar: string }
+  daily?: { tjm: number; days: number; calendar: string }
   /** Crédit d'une ligne liée pour un mois donné (`resolveMonth`) ; `name` absent s'il a été supprimé. Jamais enregistré. */
   linked?: { id: string; name?: string }
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { balance, fromDraft, toDraft } from './bills'
 import { readNotebooks, savable } from './storage'
-import { detach, entityOf, rootOf, flatten, folderSideTotal, folderTotal, grandTotal, reparent } from './tree'
+import { detach, entityOf, folderTrail, rootOf, flatten, folderSideTotal, folderTotal, grandTotal, reparent } from './tree'
 import type { Notebook } from './types'
 
 const folder = (id: string, value: number, parentId?: string, countMe = true): Notebook => ({
@@ -65,5 +65,11 @@ describe('entités', () => {
   it('reste vide pour un dossier qui n\'est pas une racine', () => {
     expect(entityOf([folder('perso', 10), folder('sport', 1, 'perso')], 'sport')).toEqual([])
     expect(entityOf([folder('perso', 10)], 'inconnu')).toEqual([])
+  })
+
+  it('donne le chemin d’un dossier depuis sa racine', () => {
+    expect(folderTrail(family, 'pro')).toBe('famille / moi / pro')
+    expect(folderTrail(family, 'famille')).toBe('famille')
+    expect(folderTrail(family, 'absent')).toBe('')
   })
 })

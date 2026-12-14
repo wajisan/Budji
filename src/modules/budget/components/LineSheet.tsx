@@ -15,7 +15,7 @@ type Props = {
   onClose: () => void
 }
 
-/** Formulaire d'une seule ligne ; rien n'est enregistré avant « Enregistrer ». Tout est mensuel. */
+/** Formulaire d'une seule ligne, à droite en large ; rien n'est enregistré avant « Enregistrer ». Tout est mensuel. */
 export function LineSheet({ notebook, index, add = 'expense', onClose }: Props) {
   const bill = index === undefined ? undefined : notebook.bills[index]
   const from = bill ? { folder: notebook.id, index: index! } : undefined
@@ -39,6 +39,7 @@ export function LineSheet({ notebook, index, add = 'expense', onClose }: Props) 
 
   return (
     <Sheet
+      side
       title={draft.type === 'day' ? 'Revenu au TJM' : draft.type === 'loan' ? 'Crédit' : bill ? 'Ligne' : 'Nouvelle ligne'}
       onClose={onClose}
       footer={
@@ -75,12 +76,6 @@ export function LineSheet({ notebook, index, add = 'expense', onClose }: Props) 
           <label className="form-field">
             <span className="label">{draft.type === 'day' ? 'TJM (€)' : 'Montant par mois (€)'}</span>
             <input className="text-in" inputMode="decimal" placeholder="0" value={draft.amount} onChange={(e) => change({ amount: e.target.value })} />
-          </label>
-        )}
-        {draft.type === 'day' && (
-          <label className="form-field">
-            <span className="label">Cotisations en % (facultatif)</span>
-            <input className="text-in" inputMode="decimal" placeholder="0" value={draft.charges ?? ''} onChange={(e) => change({ charges: e.target.value })} />
           </label>
         )}
         <label className="form-field">

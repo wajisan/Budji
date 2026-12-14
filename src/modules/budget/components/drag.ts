@@ -1,8 +1,8 @@
 import { useState, type DragEvent } from 'react'
-import { dropLine } from '../model/actions'
+import { dropLine, orderLine } from '../model/actions'
 import type { LineRef } from '../model/lines'
 
-/** Glisser une ligne sur un dossier (tableau de l'aperçu ou arborescence) l'y range. */
+/** Glisser une ligne sur un dossier (tableau de l'aperçu ou arborescence) l'y range ; sur une autre ligne, elle prend sa place. */
 
 const MIME = 'application/x-budji-line'
 
@@ -43,6 +43,41 @@ export function useDropTarget() {
         event.stopPropagation()
         setOver(undefined)
         if (dragged) dropLine(dragged, folder)
+        dragged = undefined
+      },
+    }
+  }
+}
+
+/**
+ * Attributs d'une ligne qui en reçoit une autre : du même dossier, elle prend sa position (`data-drop` dit
+ * si elle arrive avant ou après) ; d'un autre dossier, elle est rangée dans celui-ci.
+ */
+export function useLineDrop() {
+  const [over, setOver] = useState<string>()
+  return (ref: LineRef) => {
+    const key = `${ref.folder}:${ref.index}`
+    const accepts = (event: DragEvent) =>
+      event.dataTransfer.types.includes(MIME) && dragged !== undefined && !(dragged.folder === ref.folder && dragged.index === ref.index)
+    const side = dragged?.folder === ref.folder ? (dragged.index < ref.index ? 'after' : 'before') : 'before'
+    return {
+      'data-drop': over === key ? side : undefined,
+      onDragOver: (event: DragEvent) => {
+        if (!accepts(event)) return
+        event.preventDefault()
+        event.stopPropagation()
+        setOver(key)
+      },
+      onDragLeave: (event: DragEvent) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver((current) => (current === key ? undefined : current))
+      },
+      onDrop: (event: DragEvent) => {
+        if (!accepts(event)) return
+        event.preventDefault()
+        event.stopPropagation()
+        setOver(undefined)
+        if (dragged?.folder === ref.folder) orderLine(dragged, ref.index)
+        else if (dragged) dropLine(dragged, ref.folder)
         dragged = undefined
       },
     }
