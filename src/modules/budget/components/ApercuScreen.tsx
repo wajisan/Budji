@@ -47,7 +47,8 @@ type Select = { checked: boolean; toggle: () => void; label: string }
 
 /**
  * Aperçu du mois d'un dossier (`?dossier=`, la racine de l'entité par défaut) : un seul tableau avec ses lignes, une
- * saisie directe, puis un groupe par sous-dossier, replié de base : un clic le déplie, un second ouvre son aperçu.
+ * saisie directe, puis un groupe par sous-dossier, replié de base : un clic sur sa ligne le déplie ou le replie,
+ * un clic sur son nom ouvre son aperçu.
  * Toute ligne s'ouvre dans son formulaire (une ligne spéciale y a un lien vers son détail). Les colonnes se trient.
  * Le crayon devant le titre modifie le dossier ; lignes et dossiers se déplacent en les glissant.
  * « Gérer » fait apparaître des cases : supprimer, ou donner un jour de prélèvement commun.
@@ -87,7 +88,6 @@ export function ApercuScreen() {
   const openLine = ({ folder: owner, index }: OverviewLine) => setEditing({ id: owner.id, mode: 'line', index })
   const sortRows = (rows: OverviewRow[]) => sortBy(rows, sort, rowValue)
   const onSort = (column: Column) => setSort((current) => nextSort(current, column))
-  const openFolder = (id: string) => navigate(folderPath(entity, id))
   const toggle = (id: string) =>
     setUnfolded((previous) => {
       const next = new Set(previous)
@@ -236,8 +236,12 @@ export function ApercuScreen() {
               const name = table.folder.name || 'Sans titre'
               const isOpen = unfolded.has(id)
               const groupSelect = select(folderKey(id), name)
-              // Un premier clic déplie le sous-dossier, le suivant ouvre son aperçu.
-              const onGroup = () => (groupSelect ? groupSelect.toggle() : isOpen ? openFolder(id) : toggle(id))
+              // La ligne déplie ou replie le sous-dossier ; seul son nom ouvre son aperçu.
+              const onGroup = () => {
+                if (groupSelect) return groupSelect.toggle()
+                if (isOpen && adding === id) setAdding(null)
+                toggle(id)
+              }
               return (
                 <tbody key={id} className="group" data-excluded={!countMe || undefined} {...drop(id)}>
                   <tr
@@ -264,7 +268,7 @@ export function ApercuScreen() {
                           {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                         </button>
                         <FolderIcon size={16} />
-                        <span className="title-link">{name}</span>
+                        <FolderLink entity={entity} id={id} name={name} />
                       </span>
                     </th>
                     <td className="num">{fmtSigned(table.total)} €</td>
@@ -285,7 +289,7 @@ export function ApercuScreen() {
                         drop={drop}
                         lineDrop={sort ? undefined : lineDrop}
                         onOpen={openLine}
-                        onFolder={openFolder}
+                        entity={entity}
                         select={row.line ? select(lineKey(row.line), billName(row.line.bill)) : select(folderKey(row.folder.id), row.folder.name || 'Sans titre')}
                       />
                     ))}
@@ -303,6 +307,15 @@ export function ApercuScreen() {
       {open && editing?.mode === 'line' && <LineSheet notebook={open} index={editing.index} add={editing.add} transfer={editing.transfer} onClose={() => setEditing(null)} />}
       {open && editing?.mode === 'folder' && <NotebookSheet notebook={open} onClose={() => setEditing(null)} />}
     </Screen>
+  )
+}
+
+/** Nom d'un sous-dossier : seul endroit de sa ligne qui ouvre son aperçu. */
+function FolderLink({ entity, id, name }: { entity: string; id: string; name: string }) {
+  return (
+    <Link to={folderPath(entity, id)} className="title-link folder-link" draggable={false} onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+      {name}
+    </Link>
   )
 }
 
@@ -328,17 +341,18 @@ type RowProps = {
   drop?: ReturnType<typeof useDropTarget>
   /** Une ligne en reçoit une autre : changement d'ordre, ou rangement dans son dossier. */
   lineDrop?: ReturnType<typeof useLineDrop>
-  /** Un sous-sous-dossier s'ouvre lui-même, pas le groupe qui le contient. */
-  onFolder?: (id: string) => void
+  /** Entité ouverte : le nom d'un sous-sous-dossier mène à son aperçu. */
+  entity?: string
   /** Mode « Gérer » : un clic coche la ligne au lieu de l'ouvrir. */
   select?: Select
 }
 
-function Row({ row, onOpen, nested, drop, lineDrop, onFolder, select }: RowProps) {
+function Row({ row, onOpen, nested, drop, lineDrop, entity, select }: RowProps) {
   const folder = row.folder
-  const activate = select ? select.toggle : folder ? onFolder && (() => onFolder(folder.id)) : onOpen && (() => onOpen(row.line))
+  // Un sous-sous-dossier ne s'ouvre que par son nom : sa ligne ne fait rien.
+  const activate = select ? select.toggle : folder ? undefined : onOpen && (() => onOpen(row.line))
   const ref = row.line && { folder: row.line.folder.id, index: row.line.index }
-  let name: ReactNode = folder ? folder.name || 'Sans titre' : billName(row.line.bill)
+  let name: ReactNode = folder ? entity ? <FolderLink entity={entity} id={folder.id} name={folder.name || 'Sans titre'} /> : folder.name || 'Sans titre' : billName(row.line.bill)
   if (row.line?.bill.linked) name = <>{name}<span className="tag">Crédit</span></>
   if (row.line?.bill.transfer) name = <>{name}<PeerTag bill={row.line.bill} /></>
   return (

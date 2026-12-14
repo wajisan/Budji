@@ -2,13 +2,12 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { fmtAmount, fmtSigned } from '../../../shared/lib/format'
 import { nextSort, sortBy, type Sort } from '../../../shared/lib/sort'
-import { useDesktop } from '../../../shared/lib/useMediaQuery'
 import { useConfirm } from '../../../shared/ui/ConfirmDialog'
 import { Screen } from '../../../shared/ui/Screen'
 import { SortHeader } from '../../../shared/ui/SortHeader'
 import { useMonth } from '../../cra'
 import { removeItems, setDay } from '../model/actions'
-import { debitSchedule, daysInMonth, type Debit } from '../model/debits'
+import { barScale, dayTotals, debitSchedule, daysInMonth, todayIn, type Debit } from '../model/debits'
 import type { LineRef } from '../model/lines'
 import { overview } from '../model/overview'
 import { transferNote } from '../model/transfers'
@@ -18,9 +17,7 @@ import { billName } from './billText'
 import type { Editing } from './editing'
 import { LineSheet } from './LineSheet'
 import { ManageBar } from './ManageBar'
-import { MonthPicker } from './MonthPicker'
 import { PeerTag } from './PeerTag'
-import { PrelevementForm } from './PrelevementForm'
 import '../budget.css'
 
 type Column = 'day' | 'label' | 'folder' | 'amount'
@@ -35,7 +32,8 @@ const keyOf = ({ line }: Debit) => `${line.folder.id}:${line.index}`
  * jour commun ou suppression.
  */
 export function PrelevementsScreen() {
-  const [view, setView] = useMonth()
+  // Le mois est celui du calendrier des jours travaillés.
+  const [view] = useMonth()
   const entity = useEntityId()
   const stored = useEntityStored()
   const data = overview(useEntityResolved(view))
@@ -49,8 +47,6 @@ export function PrelevementsScreen() {
   const open = editing ? stored.find((n) => n.id === editing.id) : undefined
   const edit = ({ line }: Debit) => setEditing({ id: line.folder.id, mode: 'line', index: line.index })
   const last = debits.at(-1)?.after ?? 0
-  const desktop = useDesktop()
-  const month = <MonthPicker view={view} onChange={setView} />
   const shown = sortBy(debits, sort, debitValue)
   const onSort = (column: Column) => setSort((current) => nextSort(current, column))
 
@@ -70,10 +66,9 @@ export function PrelevementsScreen() {
   }
 
   return (
-    <Screen title="Prélèvements" actions={desktop ? month : undefined}>
+    <Screen title="Prélèvements">
       <div className="debits">
-        {!desktop && month}
-        <Strip debits={debits} days={days} />
+        <Strip debits={debits} days={days} today={todayIn(view)} />
         <div className="debits-body">
           <div className="col" style={{ gap: 10, minWidth: 0 }}>
             {debits.length === 0 ? (
@@ -176,7 +171,6 @@ export function PrelevementsScreen() {
             )}
             <p className="small">Les budgets sans date sont déduits en fin de mois ; un revenu sans date compte dès le 1er.</p>
           </div>
-          <PrelevementForm notebooks={stored} />
         </div>
       </div>
 
@@ -185,20 +179,38 @@ export function PrelevementsScreen() {
   )
 }
 
-/** Une barre par jour du mois, haute quand quelque chose tombe. */
-function Strip({ debits, days }: { debits: Debit[]; days: number }) {
+/** Hauteur d'une jauge, en px : un peu plus haute les jours qui pèsent, sans écraser les autres. */
+const barHeight = (amount: number, max: number) => (amount > 0 ? Math.round(8 + 18 * barScale(amount, max)) : 0)
+
+/**
+ * Une colonne par jour du mois : les revenus montent au-dessus de l'axe, les dépenses descendent dessous, d'autant
+ * plus hauts que le jour pèse. Un point marque aujourd'hui ; les jours passés sont estompés.
+ */
+function Strip({ debits, days, today }: { debits: Debit[]; days: number; today: number }) {
+  const totals = dayTotals(debits, days)
+  const maxIn = Math.max(0, ...totals.map((t) => t.income))
+  const maxOut = Math.max(0, ...totals.map((t) => t.expense))
   return (
-    <div className="strip" aria-hidden="true">
-      {Array.from({ length: days }, (_, i) => {
-        const todays = debits.filter((d) => d.day === i + 1)
-        const kind = todays.some((d) => d.amount < 0) ? 'out' : todays.length > 0 ? 'in' : undefined
-        return (
-          <span key={i} data-kind={kind} title={todays.map((d) => billName(d.line.bill)).join(', ') || undefined}>
-            <i />
-            {(i === 0 || (i + 1) % 5 === 0) && <small>{i + 1}</small>}
-          </span>
-        )
-      })}
+    <div className="strip-wrap">
+      <div className="strip" aria-hidden="true">
+        {totals.map((total, i) => {
+          const day = i + 1
+          const title = total.debits.map((d) => `${billName(d.line.bill)} ${d.amount > 0 ? '+' : ''}${fmtSigned(d.amount)} €`).join('\n')
+          return (
+            <span key={day} data-past={day < today || undefined} data-today={day === today || undefined} title={title ? `Le ${day}\n${title}` : undefined}>
+              <i className="in" style={{ height: barHeight(total.income, maxIn) }} />
+              <b className="axis" />
+              <i className="out" style={{ height: barHeight(total.expense, maxOut) }} />
+              {(day === today || ((day === 1 || day % 5 === 0) && Math.abs(day - today) > 1)) && <small>{day}</small>}
+            </span>
+          )
+        })}
+      </div>
+      <p className="strip-legend">
+        <span><i className="in" /> Revenus</span>
+        <span><i className="out" /> Dépenses</span>
+        {today >= 1 && today <= days && <span><i className="now" /> Aujourd’hui</span>}
+      </p>
     </div>
   )
 }

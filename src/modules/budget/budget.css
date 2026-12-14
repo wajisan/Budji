@@ -24,7 +24,6 @@
 
 
 /* Lignes au TJM. */
-.month-picker { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 16px; font-weight: 600; }
 .folder-calendar { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 460px; }
 
 /* Aperçu du mois. */
@@ -59,14 +58,24 @@
 /* Prélèvements. */
 .app.wide .screen:has(.debits) > * { max-width: 1100px; }
 .debits { display: flex; flex-direction: column; gap: 28px; }
-.strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; align-items: end; }
-.strip span { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; height: 52px; padding-bottom: 16px; position: relative; }
-.strip i { width: 100%; height: 18px; border-radius: 4px; background: var(--fill); }
-.strip [data-kind='in'] i { height: 34px; background: var(--ink-3); }
-.strip [data-kind='out'] i { height: 34px; background: var(--ink); }
-.strip small { position: absolute; bottom: 0; font-size: 11px; color: var(--ink-2); }
+.strip-wrap { display: flex; flex-direction: column; gap: 8px; }
+.strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; }
+.strip span { display: grid; grid-template-rows: 26px 3px 26px 16px; position: relative; }
+.strip .in { align-self: end; border-radius: 3px 3px 0 0; background: var(--ink-3); }
+.strip .out { align-self: start; border-radius: 0 0 3px 3px; background: var(--ink); }
+.strip .axis { background: var(--line-strong); }
+.strip [data-past] .in, .strip [data-past] .out { opacity: .45; }
+.strip [data-past] .axis { background: var(--line); }
+.strip [data-today] .axis::after { content: ''; position: absolute; left: 50%; top: 26px; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--bg); transform: translate(-50%, -3px); z-index: 1; }
+.strip small { align-self: end; text-align: center; font-size: 11px; color: var(--ink-2); }
+.strip [data-today] small { font-weight: 700; color: var(--ink); }
+.strip-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 12px; color: var(--ink-2); }
+.strip-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.strip-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.strip-legend .in { background: var(--ink-3); }
+.strip-legend .out { background: var(--ink); }
+.strip-legend .now { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
 .debits-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
-.app.wide .debits-body { grid-template-columns: minmax(0, 1fr) 300px; }
 
 .debit-table tr > :first-child { width: 68px; }
 .debit-table tr > :nth-child(4), .debit-table tr > :nth-child(5) { width: 20%; text-align: right; }
@@ -153,6 +162,8 @@
 .folder-head { flex-wrap: wrap; }
 .folder-head .label { flex: 1 1 auto; }
 .title-link { padding: 0; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folder-link { text-decoration: none; text-underline-offset: 3px; }
+.folder-link:hover, .folder-link:focus-visible { text-decoration: underline; }
 .lines .tag { font-weight: 600; color: var(--ink-2); }
 @media (max-width: 640px) {
   .lines .opt { display: none; }

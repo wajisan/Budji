@@ -16,7 +16,7 @@ import { billName } from './billText'
 import '../budget.css'
 
 /**
- * Calendrier : les jours travaillés à gauche ; à droite, toutes les lignes au TJM de l'entité avec leur chemin,
+ * Jours travaillés : les jours travaillés à gauche ; à droite, toutes les lignes au TJM de l'entité avec leur chemin,
  * et le TJM de celle choisie (`?ligne=` : son calendrier), prêt à changer ou à supprimer.
  * Ouvert depuis une ligne de l'aperçu (`state.back`), la flèche y ramène.
  */
@@ -36,7 +36,7 @@ export function FreelanceScreen() {
   const removed = () => setParams({}, { replace: true, state })
 
   return (
-    <Screen title="Calendrier" back={back}>
+    <Screen title="Jours travaillés" back={back}>
       <div className="freelance">
         <div className="freelance-body">
           <div className="folder-calendar">
