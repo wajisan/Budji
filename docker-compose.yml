@@ -1,6 +1,16 @@
+# Essai local de l'image de production : http://localhost:${PORT:-9012}
 services:
   budji:
     build: .
     ports:
-      - "${PORT:-9012}:80"
+      - "${PORT:-9012}:8080"
+    environment:
+      # En local, pas de HTTPS : cookie sans `Secure`. Jamais en production.
+      COOKIE_SECURE: "false"
+      TRUST_PROXY: "false"
+    volumes:
+      - budji-data:/data
     restart: unless-stopped
+
+volumes:
+  budji-data:
