@@ -1,6 +1,23 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "budji", "runtimeExecutable": "bun", "runtimeArgs": ["run", "dev"], "port": 9012 }
+    {
+      "name": "budji",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 9012
+    },
+    {
+      "name": "budji-alt",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "trap 'kill 0' EXIT; DIST_DIR= COOKIE_SECURE=false API_PORT=9015 bun --watch server/index.ts & PORT=9014 API_PORT=9015 bunx vite --bypass-lock"
+      ],
+      "port": 9014
+    }
   ]
 }

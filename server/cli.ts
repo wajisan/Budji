@@ -13,25 +13,39 @@ const db = openDb(`${resolve(process.env.DATA_DIR ?? './data')}/budji.sqlite`)
 const users = new Users(db)
 const [command, arg] = process.argv.slice(2)
 
+const input = process.stdin[Symbol.asyncIterator]()
+let leftover = ''
+
+/** Lit une ligne sans écho (le mot de passe n'apparaît ni à l'écran ni dans l'historique) ; marche aussi en tube. */
 async function readPassword(label: string): Promise<string> {
-  // Sans écho : le mot de passe n'apparaît ni à l'écran ni dans l'historique.
   process.stdout.write(label)
   const tty = process.stdin.isTTY
   if (tty) process.stdin.setRawMode(true)
   let value = ''
-  for await (const chunk of process.stdin) {
-    for (const ch of new TextDecoder().decode(chunk)) {
-      if (ch === '\r' || ch === '\n') {
-        if (tty) process.stdin.setRawMode(false)
-        process.stdout.write('\n')
-        return value
+  try {
+    for (;;) {
+      if (!leftover) {
+        const next = await input.next()
+        if (next.done) return value
+        leftover = new TextDecoder().decode(next.value)
       }
-      if (ch === '\u0003') process.exit(130)
-      if (ch === '\u007f') value = value.slice(0, -1)
-      else value += ch
+      const chars = [...leftover]
+      leftover = ''
+      for (let i = 0; i < chars.length; i++) {
+        const ch = chars[i]
+        if (ch === '\r' || ch === '\n') {
+          leftover = chars.slice(i + 1).join('').replace(/^\n/, '')
+          process.stdout.write('\n')
+          return value
+        }
+        if (ch === '\u0003') process.exit(130)
+        if (ch === '\u007f') value = value.slice(0, -1)
+        else value += ch
+      }
     }
+  } finally {
+    if (tty) process.stdin.setRawMode(false)
   }
-  return value
 }
 
 try {

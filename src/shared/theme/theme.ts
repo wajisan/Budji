@@ -7,6 +7,7 @@ const THEME_COLOR: Record<Theme, string> = { light: '#ffffff', dark: '#121212' }
 /** Le script de `index.html` lit la même clé avant le premier affichage. */
 export const themeStore = createPersistedStore<Theme>({
   key: 'theme',
+  device: true,
   read: (raw) => (raw === 'dark' ? 'dark' : 'light'),
 })
 

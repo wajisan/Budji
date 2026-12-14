@@ -1,4 +1,3 @@
-import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createApp } from './app'
 import { openDb } from './db'
@@ -11,7 +10,6 @@ import { clientIp } from './http'
  */
 const env = process.env
 const dataDir = resolve(env.DATA_DIR ?? './data')
-mkdirSync(dataDir, { recursive: true })
 const db = openDb(`${dataDir}/budji.sqlite`)
 const trustProxy = env.TRUST_PROXY === 'true'
 

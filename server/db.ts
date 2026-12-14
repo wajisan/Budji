@@ -1,4 +1,6 @@
 import { Database } from 'bun:sqlite'
+import { mkdirSync } from 'node:fs'
+import { dirname } from 'node:path'
 
 /** Schéma de la base. Chaque migration est idempotente : on la rejoue à chaque démarrage. */
 export function migrate(db: Database): void {
@@ -39,6 +41,7 @@ export function migrate(db: Database): void {
 }
 
 export function openDb(path: string): Database {
+  if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })
   const db = new Database(path, { create: true, strict: true })
   migrate(db)
   return db

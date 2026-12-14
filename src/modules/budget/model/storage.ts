@@ -1,6 +1,7 @@
 import { round2 } from '../../../shared/lib/format'
 import { newId } from '../../../shared/lib/ids'
 import { createPersistedStore } from '../../../shared/storage/persistedStore'
+import { isGuestSpace } from '../../../shared/storage/space'
 import { isRecord, readString } from '../../../shared/storage/guards'
 import { parseDay } from '../../../shared/lib/day'
 import { parseCharges } from './bills'
@@ -31,10 +32,13 @@ export function savable(notebooks: readonly Notebook[]): Notebook[] {
   return notebooks.filter(keep)
 }
 
+/** L'exemple de départ n'est montré qu'en invité : un compte commence vide (et ne l'enverrait pas au serveur). */
+const starter = (): Notebook[] => (isGuestSpace() ? seedNotebooks() : [])
+
 export function readNotebooks(raw: unknown): Notebook[] {
-  if (!Array.isArray(raw)) return seedNotebooks()
+  if (!Array.isArray(raw)) return starter()
   const notebooks = savable(detachBrokenParents(raw.map(readNotebook).filter((n): n is Notebook => n !== null)))
-  return notebooks.length > 0 ? notebooks : seedNotebooks()
+  return notebooks.length > 0 ? notebooks : starter()
 }
 
 function readNotebook(raw: unknown): Notebook | null {

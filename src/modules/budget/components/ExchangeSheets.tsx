@@ -54,7 +54,19 @@ export function ExportSheet({ view, onClose }: { view: MonthView; onClose: () =>
 }
 
 /** Entités lues dans un fichier : on choisit celles à importer ; une entité déjà présente est remplacée. */
-export function ImportSheet({ entities, onClose }: { entities: ImportedEntity[]; onClose: () => void }) {
+export function ImportSheet({
+  entities,
+  onClose,
+  title = 'Importer',
+  intro,
+  legend = 'Entités du fichier',
+}: {
+  entities: ImportedEntity[]
+  onClose: () => void
+  title?: string
+  intro?: string
+  legend?: string
+}) {
   const stored = notebooksStore.use()
   const [picked, setPicked] = useState<ReadonlySet<number>>(() => new Set(entities.map((_, index) => index)))
   const toggle = (index: number) =>
@@ -74,12 +86,13 @@ export function ImportSheet({ entities, onClose }: { entities: ImportedEntity[];
   return (
     <Sheet
       side
-      title="Importer"
+      title={title}
       onClose={onClose}
       footer={<button type="button" className="btn-primary" disabled={picked.size === 0} onClick={apply}>Importer</button>}
     >
+      {intro && <p className="muted">{intro}</p>}
       <fieldset className="form-field picks">
-        <legend className="label">Entités du fichier</legend>
+        <legend className="label">{legend}</legend>
         {entities.map((entity, index) => {
           const root = entity.notebooks[0]
           const existing = stored.find((n) => n.id === root.id && n.parentId === undefined)

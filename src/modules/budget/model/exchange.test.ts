@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CraState } from '../../cra'
 import type { Loan } from '../../loans'
-import { buildExport, mergeImport, parseExport } from './exchange'
+import { buildExport, entitiesOf, mergeImport, parseExport } from './exchange'
 import { resolveMonth } from './resolve'
 import type { Notebook } from './types'
 
@@ -55,5 +55,22 @@ describe('export', () => {
 
   it('refuse un fichier qui n’est pas un export', () => {
     expect(() => parseExport({ hello: 1 })).toThrow()
+  })
+})
+
+describe('entitiesOf (invité → compte)', () => {
+  it('découpe des stores entiers en entités, avec crédits et calendriers', () => {
+    const entities = entitiesOf({ notebooks: stored, loans, cra })
+    expect(entities.map((e) => e.notebooks.map((n) => n.id))).toEqual([['pro', 'voiture'], ['perso']])
+    expect(entities[0].loans.map((l) => l.id)).toEqual(['c1'])
+    expect(Object.keys(entities[0].calendars)).toEqual(['main'])
+    expect(entities[1].loans).toEqual([])
+  })
+
+  it('importées dans un compte vide, on retrouve tout', () => {
+    const merged = mergeImport({ notebooks: [], loans: [], cra: { presence: [], absences: [], seeded: [] } }, entitiesOf({ notebooks: stored, loans, cra }))
+    expect(merged.notebooks.map((n) => n.id).sort()).toEqual(['perso', 'pro', 'voiture'])
+    expect(merged.loans.map((l) => l.id)).toEqual(['c1'])
+    expect(merged.cra.presence).toEqual(cra.presence)
   })
 })

@@ -1,0 +1,29 @@
+/* Compte, connexion, administration. */
+.account-badge { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; border-radius: 8px; color: inherit; text-decoration: none; margin-top: auto; }
+.account-badge:hover { background: var(--fill); }
+.account-badge .stack { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; }
+.account-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-badge .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-badge .small[data-alert] { color: var(--danger); }
+.account-count { flex: 0 0 auto; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--ink); color: var(--on-ink); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.account-icon { position: relative; color: inherit; }
+.account-dot { position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 4px; background: var(--danger); }
+
+.auth { display: flex; flex-direction: column; gap: 24px; }
+.auth-hero { display: flex; flex-direction: column; gap: 12px; }
+.auth-hero h2 { margin: 0; font-size: 28px; letter-spacing: -0.02em; }
+.auth-choices { display: flex; flex-direction: column; gap: 12px; }
+.btn-secondary { width: 100%; height: 56px; border: 0; border-radius: 18px; background: var(--fill); color: var(--ink); font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.auth-links { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 14px; }
+.auth-links a { color: var(--ink); font-weight: 600; }
+
+.users { display: flex; flex-direction: column; }
+.user-row { display: flex; flex-direction: column; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.users > .user-row:first-child { border-top: 1px solid var(--line); }
+.user-row .stack { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.user-row .t { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.user-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.user-actions .link-btn { height: 36px; padding: 0 14px; font-size: 13px; }
+.secret { font: 600 17px ui-monospace, monospace; letter-spacing: 0.04em; user-select: all; overflow-wrap: anywhere; color: var(--ink); }
+a.btn-primary { text-decoration: none; color: var(--on-ink); }
+.panel .stack { display: flex; flex-direction: column; gap: 4px; }

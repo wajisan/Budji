@@ -1,4 +1,5 @@
 import { createPersistedStore } from '../../../shared/storage/persistedStore'
+import { isGuestSpace } from '../../../shared/storage/space'
 import { isRecord, readString } from '../../../shared/storage/guards'
 import type { Loan } from './types'
 
@@ -33,6 +34,8 @@ function readLoan(raw: unknown): Loan | null {
 
 /** Toute première version d'Amorti : un seul crédit, une clé par champ. */
 function readLegacyLoan(): Loan[] {
+  // Ces clés à plat n'existent que dans l'espace invité (celui des apps d'origine).
+  if (!isGuestSpace()) return []
   const get = (key: string) => {
     try {
       return localStorage.getItem(key) ?? ''
