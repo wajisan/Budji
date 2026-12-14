@@ -1,0 +1,5 @@
+<resources>
+    <!-- Fond blanc par défaut, comme le site ; le thème sombre se choisit dans l'app. -->
+    <color name="background">#ffffff</color>
+    <color name="icon">#ffffff</color>
+</resources>

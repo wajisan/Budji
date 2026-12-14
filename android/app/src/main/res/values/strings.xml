@@ -1,0 +1,4 @@
+<resources>
+    <string name="offline">budji.wajitech.fr est injoignable. Vérifie la connexion puis réessaie.</string>
+    <string name="retry">Réessayer</string>
+</resources>

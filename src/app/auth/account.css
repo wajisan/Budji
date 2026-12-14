@@ -27,3 +27,4 @@
 .secret { font: 600 17px ui-monospace, monospace; letter-spacing: 0.04em; user-select: all; overflow-wrap: anywhere; color: var(--ink); }
 a.btn-primary { text-decoration: none; color: var(--on-ink); }
 .panel .stack { display: flex; flex-direction: column; gap: 4px; }
+.apk-link { align-self: flex-start; text-decoration: none; color: var(--ink); }

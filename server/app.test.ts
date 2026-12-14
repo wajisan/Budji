@@ -187,6 +187,21 @@ describe('protections', () => {
   })
 })
 
+describe('APK', () => {
+  test('sans APK publié : indisponible', async () => {
+    expect((await call('GET', '/api/apk/info')).body).toEqual({ available: false })
+    expect((await call('GET', '/api/apk')).status).toBe(404)
+  })
+
+  test('APK du dépôt : version et téléchargement', async () => {
+    const withApk = createApp({ db, secureCookie: false, apkDir: `${import.meta.dir}/../android` })
+    const info = await withApk.fetch(new Request(`${ORIGIN}/api/apk/info`, { headers: { host: 'budji.test' } }), '1.1.1.1')
+    expect(await info.json()).toMatchObject({ available: true, version: expect.any(String), build: expect.any(Number) })
+    const apk = await withApk.fetch(new Request(`${ORIGIN}/api/apk`, { headers: { host: 'budji.test' } }), '1.1.1.1')
+    expect(apk.headers.get('content-type')).toBe('application/vnd.android.package-archive')
+  })
+})
+
 describe('synchro', () => {
   test('sans session : 401', async () => {
     expect((await call('GET', '/api/sync')).status).toBe(401)

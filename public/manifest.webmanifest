@@ -1,0 +1,14 @@
+{
+  "name": "Budji",
+  "short_name": "Budji",
+  "description": "Budget, CRA et crédits d'un freelance : en invité sur l'appareil, ou avec un compte synchronisé.",
+  "lang": "fr",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

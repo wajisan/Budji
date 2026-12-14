@@ -7,6 +7,7 @@ import { syncNow, useSyncStatus } from '../../shared/sync/engine'
 import { useConfirm } from '../../shared/ui/ConfirmDialog'
 import { Screen } from '../../shared/ui/Screen'
 import { statusText } from './AccountBadge'
+import { ApkPanel } from './ApkPanel'
 import './account.css'
 
 const PASSWORD_MIN = 12
@@ -20,6 +21,7 @@ export function AccountScreen() {
       {auth.user?.mustChangePassword && <p className="notice" role="alert"><b>Mot de passe temporaire.</b> Choisissez-en un nouveau pour continuer.</p>}
       <PasswordPanel />
       {auth.status !== 'expired' && !auth.user?.mustChangePassword && <DevicesPanel />}
+      <ApkPanel />
       <LeavePanel />
     </Screen>
   )
@@ -35,6 +37,7 @@ function GuestAccount() {
         <Link to="/connexion" className="btn-primary">Se connecter</Link>
         <Link to="/inscription" className="btn-secondary">Demander un compte</Link>
       </div>
+      <ApkPanel />
     </Screen>
   )
 }
