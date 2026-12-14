@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { spaceKey } from './space'
 
 export type PersistedStore<T> = {
   get: () => T
@@ -6,6 +7,12 @@ export type PersistedStore<T> = {
   subscribe: (listener: () => void) => () => void
   /** Hook React : se réabonne seul, ne re-rend que si la valeur change. */
   use: () => T
+  /** Clé localStorage réelle (préfixée par l'espace du compte, sauf store `device`). */
+  key: string
+  /** Forme écrite sur le disque : ce que la synchro envoie au serveur. */
+  raw: () => unknown
+  /** Remplace l'état par une forme brute (reçue du serveur), relue et réparée par `read`. */
+  replace: (raw: unknown) => void
 }
 
 type Options<T> = {
@@ -15,6 +22,8 @@ type Options<T> = {
   read: (raw: unknown) => T
   /** Forme écrite sur le disque, si elle diffère de l'état en mémoire. */
   write?: (state: T) => unknown
+  /** Réglage propre à l'appareil (thème) : même clé quel que soit le compte, jamais synchronisé. */
+  device?: boolean
 }
 
 /**
@@ -22,7 +31,8 @@ type Options<T> = {
  * Lecture paresseuse au premier accès, écriture synchrone à chaque changement,
  * et suivi des modifications faites dans un autre onglet.
  */
-export function createPersistedStore<T>({ key, read, write = (s) => s }: Options<T>): PersistedStore<T> {
+export function createPersistedStore<T>({ key: baseKey, read, write = (s) => s, device = false }: Options<T>): PersistedStore<T> {
+  const key = device ? baseKey : spaceKey(baseKey)
   let state: T | undefined
   const listeners = new Set<() => void>()
 
@@ -54,7 +64,13 @@ export function createPersistedStore<T>({ key, read, write = (s) => s }: Options
     emit()
   }
 
-  return { get, set, subscribe, use: () => useSyncExternalStore(subscribe, get) }
+  const replace = (raw: unknown) => {
+    state = read(raw)
+    safeSet(key, JSON.stringify(write(state)))
+    emit()
+  }
+
+  return { get, set, subscribe, use: () => useSyncExternalStore(subscribe, get), key, raw: () => write(get()), replace }
 }
 
 function parse(raw: string | null): unknown {

@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from 'react'
+import { useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { fmtSigned } from '../../../shared/lib/format'
 import { DownloadIcon, PencilIcon, PlusIcon } from '../../../shared/ui/Icons'
@@ -17,7 +17,7 @@ import { NotebookSheet } from './NotebookSheet'
 import '../budget.css'
 
 /** Accueil : choisir l'entité (dossier racine) à gérer, à la façon d'un profil ; exporter ou importer des entités. */
-export function EntityPicker() {
+export function EntityPicker({ actions }: { actions?: ReactNode } = {}) {
   // Le mois est celui du calendrier des jours travaillés : il chiffre les TJM et les crédits.
   const [view] = useMonth()
   // En large, la barre latérale porte déjà le logo.
@@ -50,7 +50,7 @@ export function EntityPicker() {
   }
 
   return (
-    <Screen title="Entités" lead={desktop ? undefined : <Logo />}>
+    <Screen title="Entités" lead={desktop ? undefined : <Logo />} actions={actions}>
       <div className="entities">
         {roots.map((root) => (
           <div key={root.id} className="entity-wrap">

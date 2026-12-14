@@ -36,3 +36,4 @@ export const DebitIcon = (p: P) => <Icon {...p}><path d="M7 4v15M3 8l4-4 4 4M17 
 export const WalletIcon = (p: P) => <Icon {...p}><rect x="3" y="6" width="18" height="14" rx="3" /><path d="M3 10h18M16 15h2" /></Icon>
 export const CalendarIcon = (p: P) => <Icon {...p}><rect x="4" y="5" width="16" height="15" rx="3" /><path d="M4 10h16M9 3v4M15 3v4M8 14h2M14 14h2M8 17h2" /></Icon>
 export const LoanIcon = (p: P) => <Icon {...p}><path d="M4 10l8-6 8 6" /><path d="M6 10v9h12v-9" /><path d="M10 19v-5h4v5" /></Icon>
+export const UserIcon = (p: P) => <Icon {...p}><circle cx="12" cy="8" r="4" /><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5" /></Icon>

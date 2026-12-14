@@ -5,7 +5,16 @@ RUN bun install --frozen-lockfile
 COPY . .
 RUN bun run build
 
-FROM nginx:1.27-alpine
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist /usr/share/nginx/html
-EXPOSE 80
+# Le serveur n'a aucune dépendance : Bun, son code et le front construit suffisent.
+FROM oven/bun:1-slim
+WORKDIR /app
+ENV NODE_ENV=production DATA_DIR=/data DIST_DIR=/app/dist API_PORT=8080 TRUST_PROXY=true
+COPY --from=build /app/dist ./dist
+COPY server ./server
+# /data (volume) appartient à l'utilisateur non privilégié `bun` : un volume nommé neuf en hérite.
+RUN mkdir -p /data && chown bun:bun /data && rm -f server/*.test.ts
+USER bun
+VOLUME /data
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s CMD bun -e "fetch('http://127.0.0.1:8080/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+CMD ["bun", "server/index.ts"]

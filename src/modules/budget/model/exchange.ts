@@ -5,7 +5,7 @@ import { isRecord, readString } from '../../../shared/storage/guards'
 import { isEntityColor } from './colors'
 import { entityLoans } from './entityLoans'
 import { readBill } from './storage'
-import { childrenOf, folderTotal, removeFolders } from './tree'
+import { childrenOf, flatten, folderTotal, removeFolders } from './tree'
 import { peerOf } from './transfers'
 import type { Bill, Notebook } from './types'
 
@@ -255,4 +255,20 @@ export function mergeImport(stores: Stores, entities: readonly ImportedEntity[])
     for (const [from, to] of calendarIds) if (entity.calendars[from]) cra = putCalendar(cra, to, entity.calendars[from])
   }
   return { notebooks, loans, cra }
+}
+
+/**
+ * Toutes les entités de stores entiers, prêtes pour `mergeImport` : sert à copier les données de l'espace invité
+ * dans un compte, avec les mêmes règles que l'import d'un fichier.
+ */
+export function entitiesOf({ notebooks, loans, cra }: Stores): ImportedEntity[] {
+  return childrenOf(notebooks, undefined).map((root) => {
+    const tree = [root, ...flatten(notebooks, root.id).map(({ notebook }) => notebook)]
+    const calendars = new Set(tree.flatMap((n) => n.bills.flatMap((bill) => (bill.period === 'day' ? [bill.calendar ?? MAIN_CALENDAR] : []))))
+    return {
+      notebooks: tree,
+      loans: entityLoans(loans, notebooks, root.id),
+      calendars: Object.fromEntries([...calendars].map((id) => [id, pickCalendar(cra, id)])),
+    }
+  })
 }

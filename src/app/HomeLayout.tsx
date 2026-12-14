@@ -4,6 +4,7 @@ import { childrenOf, entityBackground, notebooksStore } from '../modules/budget'
 import { useDesktop } from '../shared/lib/useMediaQuery'
 import { GridIcon } from '../shared/ui/Icons'
 import { Sidebar } from './Sidebar'
+import { GuestImport } from './auth/GuestImport'
 
 /** Cadre de l'accueil (choix de l'entité) : en large, la barre latérale titrée « Budji », avec la liste des entités. */
 export function HomeLayout() {
@@ -31,6 +32,7 @@ export function HomeLayout() {
       <Suspense fallback={<main className="screen" />}>
         <Outlet />
       </Suspense>
+      <GuestImport />
     </div>
   )
 }

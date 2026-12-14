@@ -4,10 +4,14 @@
   "version": "2.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "trap 'kill 0' EXIT; bun run dev:api & vite",
+    "dev:web": "vite",
+    "dev:api": "DIST_DIR= COOKIE_SECURE=false API_PORT=${API_PORT:-9013} bun --watch server/index.ts",
     "build": "tsc -b && vite build",
+    "start": "bun server/index.ts",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run src && bun test server",
+    "admin": "bun server/cli.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
@@ -16,6 +20,7 @@
     "react-router": "^8.5.3"
   },
   "devDependencies": {
+    "@types/bun": "^1.4.5",
     "@types/node": "^26",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
