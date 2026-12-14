@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { balance, fromDraft, toDraft } from './bills'
 import { readNotebooks, savable } from './storage'
-import { detach, entityOf, folderTrail, rootOf, flatten, folderSideTotal, folderTotal, grandTotal, reparent } from './tree'
+import { removalCount, removalText, removeFolders, entityOf, folderTrail, rootOf, flatten, folderSideTotal, folderTotal, grandTotal, reparent } from './tree'
 import type { Notebook } from './types'
 
 const folder = (id: string, value: number, parentId?: string, countMe = true): Notebook => ({
@@ -25,10 +25,18 @@ describe('dossiers', () => {
     expect(reparent(family, 'pro', undefined).find((n) => n.id === 'pro')).not.toHaveProperty('parentId')
   })
 
-  it('remonte les sous-dossiers d’un dossier supprimé', () => {
-    const next = detach(family, 'moi')
-    expect(next.find((n) => n.id === 'pro')?.parentId).toBe('famille')
-    expect(grandTotal(next)).toBe(1800)
+  it('compte ce qu’une suppression emporte, sans compter deux fois', () => {
+    const count = removalCount(family, [{ folder: 'pro', index: 0 }, { folder: 'famille', index: 0 }], ['moi'])
+    expect(count).toEqual({ folders: 2, lines: 3 })
+    expect(removalText(count)).toBe('2 dossiers et 3 lignes')
+    expect(removalText({ folders: 1, lines: 0 })).toBe('1 dossier')
+    expect(removalText({ folders: 0, lines: 1 })).toBe('1 ligne')
+  })
+
+  it('supprime un dossier avec toute sa descendance', () => {
+    const next = removeFolders(family, ['moi'])
+    expect(next.some((n) => n.id === 'pro')).toBe(false)
+    expect(next.every((n) => n.id !== 'moi')).toBe(true)
   })
 
   it('ramène à la racine un parent introuvable ou en boucle', () => {

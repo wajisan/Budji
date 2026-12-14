@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { moveLine, putLine, reorderLine } from './lines'
+import { moveLine, putLine, removeLines, reorderLine, setLinesDay } from './lines'
 import type { Notebook } from './types'
 
 const folder = (id: string, ...values: number[]): Notebook => ({ id, name: id, countMe: true, bills: values.map((value) => ({ label: `${value}`, value })) })
@@ -28,5 +28,19 @@ describe('une ligne à la fois', () => {
     expect(values(reorderLine(all, { folder: 'a', index: 2 }, 0))).toEqual([[3, 1, 2], [4]])
     expect(reorderLine(all, { folder: 'a', index: 1 }, 1)).toBe(all)
     expect(reorderLine(all, { folder: 'a', index: 1 }, 5)).toBe(all)
+  })
+})
+
+describe('plusieurs lignes à la fois', () => {
+  const all = [folder('a', 1, 2, 3), folder('b', 4, 5)]
+
+  it('retire les lignes choisies, dans plusieurs dossiers', () => {
+    expect(values(removeLines(all, [{ folder: 'a', index: 0 }, { folder: 'a', index: 2 }, { folder: 'b', index: 1 }]))).toEqual([[2], [4]])
+  })
+
+  it('donne un jour commun, ou le retire', () => {
+    const dated = setLinesDay(all, [{ folder: 'a', index: 1 }, { folder: 'b', index: 0 }], 5)
+    expect(dated.map((n) => n.bills.map((b) => b.day))).toEqual([[undefined, 5, undefined], [5, undefined]])
+    expect(setLinesDay(dated, [{ folder: 'a', index: 1 }], undefined)[0].bills[1]).not.toHaveProperty('day')
   })
 })

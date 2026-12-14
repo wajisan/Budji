@@ -17,7 +17,8 @@ export function Layout({ bare = false }: { bare?: boolean }) {
   const { entity } = useParams()
   const base = `/e/${entity}`
   const all = notebooksStore.use()
-  const color = all.find((n) => n.id === entity)?.color
+  const root = all.find((n) => n.id === entity)
+  const color = root?.color
   const daily = entityOf(all, entity ?? '').some((n) => n.bills.some((bill) => bill.period === 'day'))
   const apercu: Tab = { to: base, label: 'Aperçu du mois', icon: <ChartIcon size={20} />, end: true }
   const prelevements: Tab = { to: `${base}/prelevements`, label: 'Prélèvements', icon: <DebitIcon size={20} /> }
@@ -25,7 +26,7 @@ export function Layout({ bare = false }: { bare?: boolean }) {
 
   return (
     <div className={desktop ? 'app wide' : 'app'}>
-      {desktop && <Sidebar tabs={[HOME, apercu, prelevements, ...(daily ? [calendar] : [])]} background={entityBackground(color)} />}
+      {desktop && <Sidebar tabs={[HOME, apercu, prelevements, ...(daily ? [calendar] : [])]} title={root?.name || 'Sans titre'} background={entityBackground(color)} />}
       {/* Suspense local : la navigation reste affichée pendant le chargement d'un module. */}
       <Suspense fallback={<main className="screen" />}>
         <Outlet />

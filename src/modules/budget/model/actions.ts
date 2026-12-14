@@ -1,7 +1,7 @@
 import { fromDraft, toBill } from './bills'
 import type { EntityColor } from './colors'
-import { moveLine, putLine, reorderLine, type LineRef } from './lines'
-import { detach, reparent } from './tree'
+import { moveLine, putLine, removeLines, reorderLine, setLinesDay, type LineRef } from './lines'
+import { removeFolders, reparent } from './tree'
 import { createNotebook, notebooksStore } from './storage'
 import type { Bill, DraftBill, Notebook } from './types'
 
@@ -72,8 +72,19 @@ export function removeLoanLines(loan: string): void {
   )
 }
 
+/** Supprime un dossier avec ses lignes et ses sous-dossiers. */
 export function removeNotebook(id: string): void {
-  notebooksStore.set((all) => detach(all, id))
+  notebooksStore.set((all) => removeFolders(all, [id]))
+}
+
+/** Supprime d'un coup des lignes et des dossiers (avec leur contenu). */
+export function removeItems(lines: readonly LineRef[], folders: readonly string[]): void {
+  notebooksStore.set((all) => removeFolders(removeLines(all, lines), folders))
+}
+
+/** Même jour du mois pour plusieurs lignes ; `undefined` le leur retire. */
+export function setDay(lines: readonly LineRef[], day: number | undefined): void {
+  notebooksStore.set((all) => setLinesDay(all, lines, day))
 }
 
 export function moveNotebook(id: string, parentId: string | undefined): void {

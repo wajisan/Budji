@@ -78,7 +78,7 @@ export function overview(all: readonly Notebook[], folderId?: string): Overview 
   }
 }
 
-/** Parts de la barre « Où part l'argent » : les plus gros tableaux comptés, le reste réuni dans « Autres ». */
+/** Parts de la jauge « Charges » : les plus gros tableaux comptés, le reste réuni dans « Autres ». */
 export function expenseShares(tables: readonly OverviewTable[], max = 4): { name: string; total: number; percent: number }[] {
   const spent = tables
     .filter((table, index) => index === 0 || table.folder.countMe)

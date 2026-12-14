@@ -66,7 +66,7 @@ function detachBrokenParents(notebooks: Notebook[]): Notebook[] {
   return notebooks
 }
 
-function readBill(raw: unknown): Bill {
+export function readBill(raw: unknown): Bill {
   if (!isRecord(raw)) return { label: '', value: 0 }
   const n = Number(raw.value)
   // Tout est mensuel : une ancienne ligne trimestrielle ou annuelle est relue au tiers ou au douzième.

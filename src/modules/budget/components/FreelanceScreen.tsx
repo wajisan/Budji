@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useLocation, useSearchParams } from 'react-router'
 import { FolderOptions } from './FolderOptions'
 import { fmtCents, fmtSigned } from '../../../shared/lib/format'
+import { useConfirm } from '../../../shared/ui/ConfirmDialog'
 import { Screen } from '../../../shared/ui/Screen'
 import { CraCalendar, MAIN_CALENDAR, monthLabel, useMonth, type MonthView } from '../../cra'
-import { addBill, addNotebook, setDailyRate } from '../model/actions'
+import { addBill, addNotebook, removeLine, setDailyRate } from '../model/actions'
 import { toBill } from '../model/bills'
 import { assignCalendars } from '../model/freelance'
 import { notebooksStore } from '../model/storage'
@@ -16,21 +17,26 @@ import '../budget.css'
 
 /**
  * Calendrier : les jours travaillés à gauche ; à droite, toutes les lignes au TJM de l'entité avec leur chemin,
- * et le TJM de celle choisie (`?ligne=` : son calendrier), prêt à changer.
+ * et le TJM de celle choisie (`?ligne=` : son calendrier), prêt à changer ou à supprimer.
+ * Ouvert depuis une ligne de l'aperçu (`state.back`), la flèche y ramène.
  */
 export function FreelanceScreen() {
   const [view, setView] = useMonth()
   const notebooks = useEntityResolved(view)
   const [params, setParams] = useSearchParams()
+  const { state } = useLocation()
+  const back = (state as { back?: string } | null)?.back
   const lines = flatten(notebooks).flatMap(({ notebook }) =>
     notebook.bills.flatMap((bill, index) => (bill.daily ? [{ folder: notebook, bill, daily: bill.daily, index }] : [])),
   )
   const line = lines.find((l) => l.daily.calendar === params.get('ligne')) ?? lines[0]
   const calendar = line?.daily.calendar ?? MAIN_CALENDAR
-  const choose = (id: string) => setParams({ ligne: id }, { replace: true })
+  // L'adresse de retour suit les changements de ligne.
+  const choose = (id: string) => setParams({ ligne: id }, { replace: true, state })
+  const removed = () => setParams({}, { replace: true, state })
 
   return (
-    <Screen title="Calendrier">
+    <Screen title="Calendrier" back={back}>
       <div className="freelance">
         <div className="freelance-body">
           <div className="folder-calendar">
@@ -58,7 +64,7 @@ export function FreelanceScreen() {
               </div>
             )}
             {line ? (
-              <Income key={`${line.folder.id}-${line.index}`} folder={line.folder} index={line.index} bill={line.bill} daily={line.daily} view={view} />
+              <Income key={`${line.folder.id}-${line.index}`} folder={line.folder} index={line.index} bill={line.bill} daily={line.daily} view={view} onRemoved={removed} />
             ) : (
               <NewIncome />
             )}
@@ -69,11 +75,18 @@ export function FreelanceScreen() {
   )
 }
 
-type IncomeProps = { folder: Notebook; index: number; bill: Bill; daily: NonNullable<Bill['daily']>; view: MonthView }
+type IncomeProps = { folder: Notebook; index: number; bill: Bill; daily: NonNullable<Bill['daily']>; view: MonthView; onRemoved: () => void }
 
 /** Détail du calcul ; le TJM s'enregistre à la saisie. */
-function Income({ folder, index, bill, daily, view }: IncomeProps) {
+function Income({ folder, index, bill, daily, view, onRemoved }: IncomeProps) {
   const [rate, setRate] = useState(daily.tjm ? String(daily.tjm) : '')
+  const confirm = useConfirm()
+  const remove = async () => {
+    const ok = await confirm({ title: 'Supprimer cette ligne ?', message: `« ${billName(bill)} » sera retirée du dossier ${folder.name || 'Sans titre'}.`, confirmLabel: 'Supprimer', danger: true })
+    if (!ok) return
+    removeLine({ folder: folder.id, index })
+    onRemoved()
+  }
   const save = (next: string) => {
     setRate(next)
     setDailyRate(folder.id, index, next)
@@ -96,6 +109,7 @@ function Income({ folder, index, bill, daily, view }: IncomeProps) {
       <p className="notice">
         Compté dans le budget de <b>{monthLabel(view).toLowerCase()}</b>, dossier {folder.name || 'Sans titre'}.
       </p>
+      <button type="button" className="link-btn danger" style={{ alignSelf: 'flex-start' }} onClick={remove}>Supprimer la ligne</button>
     </section>
   )
 }

@@ -1,10 +1,20 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { fmtAmount, fmtSigned } from '../../../shared/lib/format'
 import { expenseShares, type Overview } from '../model/overview'
 
-/** Haut de l'aperçu : bénéfice, revenus, dépenses et répartition par tableau. */
-export function OverviewSummary({ data, automatic = 0, next }: { data: Overview; automatic?: number; next?: ReactNode }) {
+type Props = {
+  data: Overview
+  automatic?: number
+  next?: ReactNode
+  /** Au bout de la ligne de la jauge « Charges » (bouton « Gérer »). */
+  tools?: ReactNode
+}
+
+/** Haut de l'aperçu : bénéfice, revenus, dépenses et répartition des charges par tableau, en % ou en euros. */
+export function OverviewSummary({ data, automatic = 0, next, tools }: Props) {
   const shares = expenseShares(data.tables)
+  const [euros, setEuros] = useState(false)
+  const gauge = shares.length > 1
   return (
     <>
       <div className="col" style={{ gap: 6 }}>
@@ -25,9 +35,15 @@ export function OverviewSummary({ data, automatic = 0, next }: { data: Overview;
         {next}
       </div>
 
-      {shares.length > 1 && (
+      {gauge ? (
         <div className="col" style={{ gap: 10 }}>
-          <span className="label">Où part l'argent</span>
+          <div className="gauge-head">
+            <span className="label">Charges</span>
+            <button type="button" className="badge" aria-label={euros ? 'Afficher en pourcentages' : 'Afficher en euros'} onClick={() => setEuros(!euros)}>
+              {euros ? '€' : '%'}
+            </button>
+            <span className="gauge-tools">{tools}</span>
+          </div>
           <div className="shares" aria-hidden="true">
             {shares.map((share, index) => (
               <span key={index} data-shade={index} style={{ flexGrow: share.total }} />
@@ -37,11 +53,13 @@ export function OverviewSummary({ data, automatic = 0, next }: { data: Overview;
             {shares.map((share, index) => (
               <li key={index}>
                 <span data-shade={index} />
-                {share.name} {share.percent} %
+                {share.name} <span className="num">{euros ? `${fmtAmount(share.total)} €` : `${share.percent} %`}</span>
               </li>
             ))}
           </ul>
         </div>
+      ) : (
+        tools && <div className="gauge-head"><span className="gauge-tools">{tools}</span></div>
       )}
     </>
   )

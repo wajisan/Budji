@@ -66,10 +66,37 @@ export function reparent(all: Notebook[], id: string, parentId: string | undefin
   return all.map((n) => (n.id === id ? withParent(n, parentId) : n))
 }
 
-/** Supprime un dossier ; ses sous-dossiers remontent d'un cran. */
-export function detach(all: Notebook[], id: string): Notebook[] {
-  const removed = all.find((n) => n.id === id)
-  return all.filter((n) => n.id !== id).map((n) => (n.parentId === id ? withParent(n, removed?.parentId) : n))
+/** Dossiers et toute leur descendance. */
+export function subtreeIds(all: readonly Notebook[], ids: Iterable<string>): Set<string> {
+  const gone = new Set(ids)
+  for (const id of [...gone]) for (const { notebook } of flatten(all, id)) gone.add(notebook.id)
+  return gone
+}
+
+/**
+ * Ce qu'une suppression emporte : les dossiers choisis et toute leur descendance, leurs lignes, et les lignes
+ * choisies à part (une ligne déjà dans un dossier supprimé n'est comptée qu'une fois).
+ */
+export function removalCount(
+  all: readonly Notebook[],
+  lines: readonly { folder: string; index: number }[],
+  folders: Iterable<string>,
+): { folders: number; lines: number } {
+  const gone = subtreeIds(all, folders)
+  const inFolders = all.filter((n) => gone.has(n.id)).reduce((sum, n) => sum + n.bills.length, 0)
+  return { folders: gone.size, lines: inFolders + lines.filter((ref) => !gone.has(ref.folder)).length }
+}
+
+/** Phrase de confirmation : « 2 dossiers et 7 lignes ». */
+export function removalText({ folders, lines }: { folders: number; lines: number }): string {
+  const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`
+  return [folders > 0 && plural(folders, 'dossier'), (lines > 0 || folders === 0) && plural(lines, 'ligne')].filter(Boolean).join(' et ')
+}
+
+/** Supprime des dossiers avec leurs lignes et toute leur descendance. */
+export function removeFolders(all: Notebook[], ids: Iterable<string>): Notebook[] {
+  const gone = subtreeIds(all, ids)
+  return gone.size === 0 ? all : all.filter((n) => !gone.has(n.id))
 }
 
 function withParent(notebook: Notebook, parentId: string | undefined): Notebook {

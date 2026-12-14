@@ -9,15 +9,15 @@ const LoanNav = lazy(() => import('../modules/budget').then((m) => ({ default: m
 
 export type Tab = { to: string; label: string; icon: ReactNode; end?: boolean }
 
-/** Barre latérale : le logo (retour aux entités), les vues, les crédits de l'entité s'il y en a, puis son arborescence. */
-export function Sidebar({ tabs, background }: { tabs: Tab[]; background?: string }) {
+/** Barre latérale : le logo et le nom de l'entité (retour aux entités), les vues, ses crédits s'il y en a, puis son arborescence. */
+export function Sidebar({ tabs, title, background }: { tabs: Tab[]; title: string; background?: string }) {
   return (
     <aside className="side" data-colored={background ? true : undefined} style={{ background }}>
       <div className="side-brand">
-        <Link to="/" aria-label="Entités">
+        <Link to="/" aria-label={`${title} : changer d’entité`}>
           <b>
             <Logo />
-            Budji
+            <span className="side-title">{title}</span>
           </b>
         </Link>
         <ThemeButton />

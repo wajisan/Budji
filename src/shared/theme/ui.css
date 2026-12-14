@@ -140,3 +140,5 @@
 .switch-track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 9px; background: var(--bg); transition: transform 0.15s; }
 .switch[aria-checked='true'] .switch-track { background: var(--ink); }
 .switch[aria-checked='true'] .switch-track::after { transform: translateX(16px); }
+.side-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-brand a { min-width: 0; }
