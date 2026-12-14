@@ -1,19 +1,23 @@
-import { useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { DAY_ERROR, parseDay } from '../../../shared/lib/day'
 import { fmtAmount, fmtSigned } from '../../../shared/lib/format'
 import { useDesktop } from '../../../shared/lib/useMediaQuery'
+import { useConfirm } from '../../../shared/ui/ConfirmDialog'
 import { ChevronDown, ChevronRight, FolderIcon, PencilIcon, PlusIcon } from '../../../shared/ui/Icons'
 import { Logo } from '../../../shared/ui/Logo'
 import { Screen } from '../../../shared/ui/Screen'
 import { Switch } from '../../../shared/ui/Switch'
 import { useMediaQuery } from '../../../shared/lib/useMediaQuery'
 import { useMonth, type MonthView } from '../../cra'
-import { addNotebook, toggleCounted } from '../model/actions'
+import { addNotebook, removeItems, setDay, toggleCounted } from '../model/actions'
 import { automaticTotal, daysInMonth, debitSchedule, nextDebit, type Debit } from '../model/debits'
+import type { LineRef } from '../model/lines'
 import { overview, type OverviewLine, type OverviewRow } from '../model/overview'
+import { removalCount, removalText } from '../model/tree'
 import { folderPath, useEntityId, useEntityResolved, useEntityStored } from '../model/useEntity'
 import { billName, dailyDetail } from './billText'
-import { dragLine, useDropTarget, useLineDrop } from './drag'
+import { dragFolder, dragLine, useDropTarget, useLineDrop } from './drag'
 import type { Editing } from './editing'
 import { LineSheet } from './LineSheet'
 import { NotebookSheet } from './NotebookSheet'
@@ -22,15 +26,24 @@ import { QuickAdd } from './QuickAdd'
 import { SpecialSheet, type Special } from './SpecialSheet'
 import '../budget.css'
 
+/** Élément coché en mode « Gérer » : une ligne (`l:dossier:position`) ou un dossier (`f:id`). */
+const lineKey = ({ folder, index }: OverviewLine) => `l:${folder.id}:${index}`
+const folderKey = (id: string) => `f:${id}`
+
+/** Une case du mode « Gérer », dans la première cellule de la ligne. */
+type Select = { checked: boolean; toggle: () => void; label: string }
+
 /**
  * Aperçu du mois d'un dossier (`?dossier=`, la racine de l'entité par défaut) : un seul tableau avec ses lignes, une
- * saisie directe, puis une ligne par sous-dossier, repliée de base, qui ouvre l'aperçu de ce sous-dossier.
- * Le crayon devant le titre modifie le dossier ; les lignes se réordonnent en les glissant l'une sur l'autre.
+ * saisie directe, puis un groupe par sous-dossier, replié de base : un clic le déplie, un second ouvre son aperçu.
+ * Le crayon devant le titre modifie le dossier ; lignes et dossiers se déplacent en les glissant.
+ * « Gérer » fait apparaître des cases : supprimer, ou donner un jour de prélèvement commun.
  */
 export function ApercuScreen() {
   const desktop = useDesktop()
   const entity = useEntityId()
   const navigate = useNavigate()
+  const confirm = useConfirm()
   const { pathname, search } = useLocation()
   const [params] = useSearchParams()
   // Le mois est celui choisi au calendrier : il chiffre les lignes au TJM et les crédits.
@@ -41,6 +54,9 @@ export function ApercuScreen() {
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set())
   const [adding, setAdding] = useState<string | null>(null)
   const [special, setSpecial] = useState<string | null>(null)
+  // Mode « Gérer » : propre au dossier affiché, perdu quand on en change.
+  const [managed, setManaged] = useState<{ folder: string; picked: ReadonlySet<string> } | null>(null)
+  const [commonDay, setCommonDay] = useState('')
   const narrow = useMediaQuery('(max-width: 640px)')
   const drop = useDropTarget()
   const lineDrop = useLineDrop()
@@ -52,20 +68,57 @@ export function ApercuScreen() {
   const open = editing ? stored.find((n) => n.id === editing.id) : undefined
   const root = folder.parentId === undefined
   const here = pathname + search
+  const managing = managed?.folder === folder.id
+  const picked = managing ? managed.picked : new Set<string>()
 
   const openLine = ({ folder: owner, index, bill }: OverviewLine) => {
     if (bill.linked?.name) navigate(`/e/${entity}/credits/${bill.linked.id}`, { state: { back: here } })
-    // Une ligne au TJM s'ouvre au calendrier, son TJM prêt à changer.
-    else if (bill.daily) navigate(`/e/${entity}/cra?ligne=${encodeURIComponent(bill.daily.calendar)}`)
+    // Une ligne au TJM s'ouvre au calendrier, son TJM prêt à changer ; la flèche ramène ici.
+    else if (bill.daily) navigate(`/e/${entity}/cra?ligne=${encodeURIComponent(bill.daily.calendar)}`, { state: { back: here } })
     else setEditing({ id: owner.id, mode: 'line', index })
   }
+  const openFolder = (id: string) => navigate(folderPath(entity, id))
   const toggle = (id: string) =>
     setUnfolded((previous) => {
       const next = new Set(previous)
       if (!next.delete(id)) next.add(id)
       return next
     })
+  const pick = (key: string) =>
+    setManaged((current) => {
+      const next = new Set(current?.folder === folder.id ? current.picked : [])
+      if (!next.delete(key)) next.add(key)
+      return { folder: folder.id, picked: next }
+    })
+  const select = (key: string, label: string): Select | undefined => (managing ? { checked: picked.has(key), toggle: () => pick(key), label } : undefined)
+
   const [own, ...subfolders] = data.tables
+  const pickedLines: LineRef[] = [...picked].flatMap((key) => {
+    const [kind, id, index] = key.split(':')
+    return kind === 'l' ? [{ folder: id, index: Number(index) }] : []
+  })
+  const pickedFolders = [...picked].flatMap((key) => (key.startsWith('f:') ? [key.slice(2)] : []))
+  const visibleKeys = [
+    ...own.rows.map((row) => lineKey(row.line!)),
+    ...subfolders.map((table) => folderKey(table.folder.id)),
+  ]
+  const allPicked = visibleKeys.length > 0 && visibleKeys.every((key) => picked.has(key))
+  const dayValue = parseDay(commonDay.trim())
+
+  const removePicked = async () => {
+    const count = removalText(removalCount(stored, pickedLines, pickedFolders))
+    const ok = await confirm({ title: 'Supprimer la sélection ?', message: `Cette suppression efface ${count}, sous-dossiers compris. Êtes-vous sûr ?`, confirmLabel: 'Supprimer', danger: true })
+    if (!ok) return
+    removeItems(pickedLines, pickedFolders)
+    setManaged({ folder: folder.id, picked: new Set() })
+  }
+  const applyDay = () => {
+    if (dayValue === undefined) return
+    setDay(pickedLines, dayValue)
+    setCommonDay('')
+    setManaged({ folder: folder.id, picked: new Set() })
+  }
+
   // Colonnes affichées : une saisie ne doit pas en créer d'autres sur un écran étroit.
   const columns = narrow ? 2 : 4
   const quickAdd = (id: string, name: string) => (
@@ -101,6 +154,11 @@ export function ApercuScreen() {
       <PlusIcon size={18} />
     </button>
   )
+  const manageButton = (
+    <button type="button" className="badge" aria-pressed={managing} onClick={() => setManaged(managing ? null : { folder: folder.id, picked: new Set() })}>
+      {managing ? 'Terminer' : 'Gérer'}
+    </button>
+  )
 
   return (
     <Screen
@@ -122,13 +180,54 @@ export function ApercuScreen() {
           </div>
         )}
 
-        <OverviewSummary data={data} automatic={automaticTotal(debits)} next={<NextDebit debit={nextDebit(debits, view)} view={view} />} />
+        <OverviewSummary data={data} automatic={automaticTotal(debits)} next={<NextDebit debit={nextDebit(debits, view)} view={view} />} tools={manageButton} />
 
         <div className="col" style={{ gap: 12 }}>
-          <table className="lines">
+          {managing && (
+            <div className="manage-bar" role="toolbar" aria-label="Sélection">
+              <span className="small">
+                {picked.size === 0 ? 'Coche des lignes ou des dossiers' : `${picked.size} sélectionné${picked.size > 1 ? 's' : ''}`}
+              </span>
+              <form
+                className="manage-day"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  applyDay()
+                }}
+              >
+                <input
+                  className="text-in"
+                  inputMode="numeric"
+                  placeholder="Jour"
+                  aria-label="Jour de prélèvement commun (1 à 31)"
+                  aria-invalid={commonDay.trim() !== '' && dayValue === undefined}
+                  title={DAY_ERROR}
+                  value={commonDay}
+                  onChange={(event) => setCommonDay(event.target.value)}
+                />
+                <button type="submit" className="btn-add" disabled={pickedLines.length === 0 || dayValue === undefined}>Mettre ce jour</button>
+              </form>
+              <button type="button" className="link-btn danger" disabled={picked.size === 0} onClick={removePicked}>Supprimer</button>
+            </div>
+          )}
+          <table className="lines" data-managing={managing || undefined}>
             <thead>
               <tr>
-                <th scope="col">Nom</th>
+                <th scope="col">
+                  {managing ? (
+                    <label className="line-name">
+                      <input
+                        type="checkbox"
+                        className="pick"
+                        checked={allPicked}
+                        onChange={() => setManaged({ folder: folder.id, picked: new Set(allPicked ? [] : visibleKeys) })}
+                      />
+                      Tout
+                    </label>
+                  ) : (
+                    'Nom'
+                  )}
+                </th>
                 <th scope="col" className="opt">Détail</th>
                 <th scope="col" className="opt">Le</th>
                 <th scope="col" className="add-cell">{addButton(folder.id, folder.name, () => setAdding(adding === folder.id ? null : folder.id))}</th>
@@ -137,51 +236,68 @@ export function ApercuScreen() {
             <tbody>
               {quickAdd(folder.id, folder.name)}
               {own.rows.map((row, index) => (
-                <Row key={index} row={row} onOpen={openLine} lineDrop={lineDrop} />
+                <Row key={index} row={row} onOpen={openLine} lineDrop={lineDrop} select={row.line && select(lineKey(row.line), billName(row.line.bill))} />
               ))}
             </tbody>
             {subfolders.map((table) => {
               const { id, countMe } = table.folder
               const name = table.folder.name || 'Sans titre'
-              const open = unfolded.has(id)
-              const openFolder = () => navigate(folderPath(entity, id))
+              const isOpen = unfolded.has(id)
+              const groupSelect = select(folderKey(id), name)
+              // Un premier clic déplie le sous-dossier, le suivant ouvre son aperçu.
+              const onGroup = () => (groupSelect ? groupSelect.toggle() : isOpen ? openFolder(id) : toggle(id))
               return (
-                // Tout le groupe ouvre le sous-dossier : ses lignes ne se cliquent pas.
-                <tbody key={id} className="group" data-excluded={!countMe || undefined} onClick={openFolder} {...drop(id)}>
-                  <tr className="group-row">
+                <tbody key={id} className="group" data-excluded={!countMe || undefined} {...drop(id)}>
+                  <tr
+                    className="group-row"
+                    tabIndex={0}
+                    onClick={onGroup}
+                    onKeyDown={(event) => event.key === 'Enter' && event.target === event.currentTarget && onGroup()}
+                    {...(managing ? undefined : dragFolder(id))}
+                  >
                     <th scope="row" colSpan={columns - 1}>
                       <span className="line-name">
+                        {groupSelect && <Check select={groupSelect} />}
                         <button
                           type="button"
                           className="row-btn"
-                          aria-expanded={open}
+                          aria-expanded={isOpen}
                           aria-label={`Lignes de ${name}`}
                           onClick={(event) => {
                             event.stopPropagation()
-                            if (open && adding === id) setAdding(null)
+                            if (isOpen && adding === id) setAdding(null)
                             toggle(id)
                           }}
                         >
-                          {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                          {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                         </button>
                         <FolderIcon size={16} />
-                        <button type="button" className="title-link">{name}</button>
+                        <span className="title-link">{name}</span>
                       </span>
                     </th>
                     <td className="num">
                       <span className="total-add">
                         {fmtSigned(table.total)} €
                         {addButton(id, name, () => {
-                          if (!open) toggle(id)
+                          if (!isOpen) toggle(id)
                           setAdding(adding === id ? null : id)
                         })}
                       </span>
                     </td>
                   </tr>
                   {quickAdd(id, name)}
-                  {open &&
+                  {isOpen &&
                     table.rows.map((row, index) => (
-                      <Row key={index} row={row} nested drop={drop} onFolder={(sub) => navigate(folderPath(entity, sub))} />
+                      <Row
+                        key={index}
+                        row={row}
+                        nested
+                        drop={drop}
+                        lineDrop={lineDrop}
+                        onOpen={openLine}
+                        onFolder={openFolder}
+                        select={row.line ? select(lineKey(row.line), billName(row.line.bill)) : select(folderKey(row.folder.id), row.folder.name || 'Sans titre')}
+                      />
                     ))}
                 </tbody>
               )
@@ -200,60 +316,72 @@ export function ApercuScreen() {
   )
 }
 
+function Check({ select }: { select: Select }) {
+  return (
+    <input
+      type="checkbox"
+      className="pick"
+      aria-label={`Sélectionner ${select.label}`}
+      checked={select.checked}
+      onClick={(event) => event.stopPropagation()}
+      onChange={select.toggle}
+    />
+  )
+}
+
 type RowProps = {
   row: OverviewRow
-  /** Absent : ligne en lecture seule (dans un sous-dossier). */
+  /** Ouvre une ligne : son formulaire, son crédit ou son calendrier. */
   onOpen?: (line: OverviewLine) => void
   nested?: boolean
-  /** Un sous-sous-dossier affiché accepte aussi une ligne. */
+  /** Un sous-sous-dossier affiché accepte aussi une ligne ou un dossier. */
   drop?: ReturnType<typeof useDropTarget>
-  /** Une ligne du dossier ouvert en reçoit une autre : changement d'ordre. */
+  /** Une ligne en reçoit une autre : changement d'ordre, ou rangement dans son dossier. */
   lineDrop?: ReturnType<typeof useLineDrop>
   /** Un sous-sous-dossier s'ouvre lui-même, pas le groupe qui le contient. */
   onFolder?: (id: string) => void
+  /** Mode « Gérer » : un clic coche la ligne au lieu de l'ouvrir. */
+  select?: Select
 }
 
-function Row({ row, onOpen, nested, drop, lineDrop, onFolder }: RowProps) {
+function Row({ row, onOpen, nested, drop, lineDrop, onFolder, select }: RowProps) {
   const folder = row.folder
+  const activate = select ? select.toggle : folder ? onFolder && (() => onFolder(folder.id)) : onOpen && (() => onOpen(row.line))
+  const ref = row.line && { folder: row.line.folder.id, index: row.line.index }
+  let name: ReactNode = folder ? folder.name || 'Sans titre' : billName(row.line.bill)
+  if (row.line?.bill.linked) name = <>{name}<span className="tag">Crédit</span></>
   return (
     <tr
       className={nested ? 'nested' : undefined}
       data-excluded={(folder && !folder.countMe) || undefined}
       {...(folder ? drop?.(folder.id) : undefined)}
-      {...(folder && onFolder
+      {...(ref ? lineDrop?.(ref) : undefined)}
+      {...(select ? undefined : folder ? dragFolder(folder.id) : ref && dragLine(ref))}
+      {...(activate
         ? {
             tabIndex: 0,
             onClick: (event: MouseEvent) => {
               event.stopPropagation()
-              onFolder(folder.id)
+              activate()
             },
             onKeyDown: (event: KeyboardEvent) => {
-              if (event.key !== 'Enter') return
+              if (event.key !== 'Enter' || event.target !== event.currentTarget) return
               event.stopPropagation()
-              onFolder(folder.id)
+              activate()
             },
-          }
-        : undefined)}
-      {...(onOpen && row.line
-        ? {
-            tabIndex: 0,
-            onClick: () => onOpen(row.line),
-            onKeyDown: (event: KeyboardEvent) => event.key === 'Enter' && onOpen(row.line),
-            ...dragLine({ folder: row.line.folder.id, index: row.line.index }),
-            ...lineDrop?.({ folder: row.line.folder.id, index: row.line.index }),
           }
         : undefined)}
     >
       <th scope="row">
         <span className="line-name">
-          {row.folder && <FolderIcon size={16} />}
-          {row.folder ? row.folder.name || 'Sans titre' : billName(row.line.bill)}
-          {row.line?.bill.linked && <span className="tag">Crédit</span>}
+          {select && <Check select={select} />}
+          {folder && <FolderIcon size={16} />}
+          {name}
         </span>
       </th>
       <td className="opt">{detail(row)}</td>
       <td className="opt">{row.line?.bill.day ? `${row.line.bill.day} du mois` : '—'}</td>
-      <td className="num">{fmtSigned(row.folder ? row.total : row.line.amount)} €</td>
+      <td className="num">{fmtSigned(folder ? row.total : row.line.amount)} €</td>
     </tr>
   )
 }

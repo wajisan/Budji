@@ -4,11 +4,18 @@ import { Sheet } from '../../../shared/ui/Sheet'
 import { moveNotebook, removeNotebook, renameNotebook, setColor } from '../model/actions'
 import { ENTITY_COLORS, entityBackground, type EntityColor } from '../model/colors'
 import { notebooksStore } from '../model/storage'
-import { parentCandidates } from '../model/tree'
+import { parentCandidates, removalCount, removalText } from '../model/tree'
 import type { Notebook } from '../model/types'
 
+type Props = {
+  notebook: Notebook
+  onClose: () => void
+  /** Entité tout juste créée : on ne demande pas où la ranger, et fermer sans enregistrer l'abandonne. */
+  creating?: boolean
+}
+
 /** Renommer, ranger ou supprimer un dossier ; une entité (racine) choisit aussi la couleur de son icône. */
-export function NotebookSheet({ notebook, onClose }: { notebook: Notebook; onClose: () => void }) {
+export function NotebookSheet({ notebook, onClose, creating = false }: Props) {
   const [name, setName] = useState(notebook.name)
   const [parentId, setParentId] = useState(notebook.parentId ?? '')
   const [color, setPicked] = useState<EntityColor | undefined>(notebook.color)
@@ -22,8 +29,19 @@ export function NotebookSheet({ notebook, onClose }: { notebook: Notebook; onClo
     setColor(notebook.id, root ? color : undefined)
     onClose()
   }
+  const cancel = () => {
+    if (creating) removeNotebook(notebook.id)
+    onClose()
+  }
   const remove = async () => {
-    const ok = await confirm({ title: 'Supprimer ce dossier ?', message: `« ${notebook.name} » et ses lignes seront effacés. Ses sous-dossiers remontent d’un cran.`, confirmLabel: 'Supprimer', danger: true })
+    const { folders, lines } = removalCount(notebooksStore.get(), [], [notebook.id])
+    const inside = folders > 1 ? `${removalText({ folders: folders - 1, lines: 0 }).replace('dossier', 'sous-dossier')} et ` : ''
+    const ok = await confirm({
+      title: `Supprimer « ${notebook.name || 'Sans titre'} » ?`,
+      message: `Cette suppression efface ${inside}${removalText({ folders: 0, lines })}. Êtes-vous sûr ?`,
+      confirmLabel: 'Supprimer',
+      danger: true,
+    })
     if (!ok) return
     removeNotebook(notebook.id)
     onClose()
@@ -31,12 +49,12 @@ export function NotebookSheet({ notebook, onClose }: { notebook: Notebook; onClo
 
   return (
     <Sheet
-      title={notebook.parentId === undefined ? 'Entité' : 'Dossier'}
-      onClose={onClose}
+      title={creating ? 'Nouvelle entité' : notebook.parentId === undefined ? 'Entité' : 'Dossier'}
+      onClose={cancel}
       footer={
         <div className="col" style={{ gap: 12 }}>
           <button type="button" className="btn-primary" onClick={save} disabled={name.trim() === ''}>Enregistrer</button>
-          <button type="button" className="link-btn danger" style={{ alignSelf: 'center' }} onClick={remove}>Supprimer</button>
+          {!creating && <button type="button" className="link-btn danger" style={{ alignSelf: 'center' }} onClick={remove}>Supprimer</button>}
         </div>
       }
     >
@@ -62,6 +80,7 @@ export function NotebookSheet({ notebook, onClose }: { notebook: Notebook; onClo
           </div>
         </fieldset>
       )}
+      {!creating && (
       <label className="form-field">
         <span className="label">Rangé dans</span>
         <select className="text-in" value={parentId} onChange={(e) => setParentId(e.target.value)}>
@@ -71,6 +90,7 @@ export function NotebookSheet({ notebook, onClose }: { notebook: Notebook; onClo
           ))}
         </select>
       </label>
+      )}
     </Sheet>
   )
 }

@@ -36,3 +36,29 @@ export function reorderLine(all: Notebook[], from: LineRef, to: number): Noteboo
   bills.splice(to, 0, bill)
   return all.map((n) => (n === folder ? { ...n, bills } : n))
 }
+
+/** Retire plusieurs lignes d'un coup : les positions restent celles d'avant la suppression. */
+export function removeLines(all: Notebook[], refs: readonly LineRef[]): Notebook[] {
+  if (refs.length === 0) return all
+  return all.map((n) => {
+    const gone = new Set(refs.filter((ref) => ref.folder === n.id).map((ref) => ref.index))
+    return gone.size === 0 ? n : { ...n, bills: n.bills.filter((_, i) => !gone.has(i)) }
+  })
+}
+
+/** Donne le même jour du mois à plusieurs lignes ; `undefined` le leur retire. */
+export function setLinesDay(all: Notebook[], refs: readonly LineRef[], day: number | undefined): Notebook[] {
+  if (refs.length === 0) return all
+  return all.map((n) => {
+    const picked = new Set(refs.filter((ref) => ref.folder === n.id).map((ref) => ref.index))
+    if (picked.size === 0) return n
+    return {
+      ...n,
+      bills: n.bills.map((bill, i) => {
+        if (!picked.has(i)) return bill
+        const { day: _previous, ...rest } = bill
+        return day === undefined ? rest : { ...rest, day }
+      }),
+    }
+  })
+}

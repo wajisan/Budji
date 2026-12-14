@@ -7,11 +7,11 @@ import { addNotebook } from '../model/actions'
 import { childrenOf, folderTotal } from '../model/tree'
 import type { Notebook } from '../model/types'
 import { folderPath, useEntityId, useEntityResolved, useEntityStored } from '../model/useEntity'
-import { useDropTarget } from './drag'
+import { dragFolder, useDropTarget } from './drag'
 import { NotebookSheet } from './NotebookSheet'
 import '../budget.css'
 
-/** Arborescence de l'entité ouverte dans la barre latérale ; un crédit y est un sous-dossier, qui mène à son détail. */
+/** Arborescence de l'entité ouverte dans la barre latérale ; un crédit y est un sous-dossier, qui mène à son détail. Un dossier s'y glisse sur un autre. */
 export function FolderNav() {
   const [view] = useMonth()
   const entity = useEntityId()
@@ -52,7 +52,7 @@ export function FolderNav() {
     const nested = children.length + loans.length > 0
     return (
       <li key={folder.id}>
-        <div className={folder.countMe ? 'folder' : 'folder excluded'} data-current={folder.id === current || undefined} style={{ paddingLeft: depth * 12 }} {...drop(folder.id)}>
+        <div className={folder.countMe ? 'folder' : 'folder excluded'} data-current={folder.id === current || undefined} style={{ paddingLeft: depth * 12 }} {...drop(folder.id)} {...(depth > 0 ? dragFolder(folder.id) : undefined)}>
           {nested ? (
             <button type="button" className="folder-toggle" aria-expanded={open} aria-label={`Contenu de ${name}`} onClick={() => toggle(folder.id)}>
               {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}

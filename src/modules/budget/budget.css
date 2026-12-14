@@ -39,7 +39,7 @@
 .shares span { flex-basis: 0; min-width: 6px; }
 .shares-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; }
 .shares-legend li { display: flex; align-items: center; gap: 8px; }
-.shares-legend li span { width: 10px; height: 10px; border-radius: 3px; }
+.shares-legend li span[data-shade] { width: 10px; height: 10px; border-radius: 3px; }
 [data-shade='0'] { background: var(--ink); }
 [data-shade='1'] { background: var(--ink-3); }
 [data-shade='2'] { background: var(--line-strong); }
@@ -120,7 +120,7 @@
 .lines tr[tabindex], .lines tbody.group { cursor: pointer; }
 .lines tr[tabindex]:hover { background: var(--fill-2); }
 .lines .group-row > * { padding-block: 6px; background: var(--fill-2); }
-.lines .group:hover tr:not(.quick-row) > * { background: var(--fill); }
+.lines .group-row:hover > * { background: var(--fill); }
 .lines .group[data-over] tr > *, .lines tr[data-over] > * { background: var(--line-strong); }
 .lines .nested > th { padding-left: 46px; }
 .lines .line-name svg { flex: 0 0 auto; color: var(--ink-2); }
@@ -170,3 +170,32 @@
 /* Sous-dossier exclu : toute sa ligne est grisée. */
 .lines tbody[data-excluded] tr > *, .lines tbody tr[data-excluded] > *, .lines tbody[data-excluded] .line-name svg { color: var(--ink-3); }
 .folder[data-over] { background: var(--fill); box-shadow: inset 0 0 0 2px var(--ink); }
+
+/* Jauge « Charges » : bascule % / € et, au bout, le bouton « Gérer ». */
+.gauge-head { display: flex; align-items: center; gap: 10px; }
+.gauge-tools { margin-left: auto; display: inline-flex; gap: 8px; }
+.gauge-head .badge { height: 26px; min-width: 32px; justify-content: center; }
+
+/* Mode « Gérer » : cases à cocher et actions sur la sélection. */
+.pick { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+.manage-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: 12px; background: var(--fill-2); }
+.manage-bar > .small { flex: 1 1 auto; }
+.manage-day { display: flex; align-items: center; gap: 6px; }
+.manage-day .text-in { width: 72px; height: 36px; padding: 0 10px; font-size: 14px; background: var(--bg); }
+.manage-day .text-in[aria-invalid='true'] { box-shadow: inset 0 0 0 1.5px var(--danger); }
+.manage-bar .link-btn { height: 36px; }
+.manage-bar .link-btn:disabled { opacity: 0.4; cursor: default; }
+.lines[data-managing] tr[tabindex] { cursor: default; }
+.lines thead label.line-name { cursor: pointer; }
+
+/* Lignes et dossiers se glissent. */
+.lines tr[draggable='true'], .folder[draggable='true'] { cursor: grab; }
+
+/* Export et import d'entités. */
+.exchange { display: flex; flex-wrap: wrap; gap: 8px; }
+.exchange .link-btn:disabled { opacity: 0.4; cursor: default; }
+.flip { display: inline-flex; transform: rotate(180deg); }
+.picks { margin: 0; padding: 0; border: 0; gap: 4px; }
+.pick-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 12px; border-radius: 12px; font-size: 15px; font-weight: 500; cursor: pointer; }
+.pick-row:hover { background: var(--fill-2); }
+.pick-row .stack { display: flex; flex-direction: column; gap: 2px; }

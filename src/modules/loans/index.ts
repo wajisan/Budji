@@ -2,7 +2,7 @@
 export { LoansScreen } from './components/LoansScreen'
 export { LoanNewScreen } from './components/LoanNewScreen'
 export { LoanDetailScreen } from './components/LoanDetailScreen'
-export { loansStore } from './model/storage'
+export { loansStore, readLoans } from './model/storage'
 export { buildSchedule } from './model/schedule'
 export { monthPayment, paymentDay } from './model/payment'
 export type { Loan, ScheduleRow } from './model/types'
