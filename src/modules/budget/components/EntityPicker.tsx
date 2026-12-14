@@ -13,13 +13,13 @@ import { notebooksStore } from '../model/storage'
 import { childrenOf, folderTotal } from '../model/tree'
 import { useResolvedNotebooks } from '../model/useResolved'
 import { ExportSheet, ImportSheet } from './ExchangeSheets'
-import { MonthPicker } from './MonthPicker'
 import { NotebookSheet } from './NotebookSheet'
 import '../budget.css'
 
 /** Accueil : choisir l'entité (dossier racine) à gérer, à la façon d'un profil ; exporter ou importer des entités. */
 export function EntityPicker() {
-  const [view, setView] = useMonth()
+  // Le mois est celui du calendrier des jours travaillés : il chiffre les TJM et les crédits.
+  const [view] = useMonth()
   // En large, la barre latérale porte déjà le logo.
   const desktop = useDesktop()
   const stored = notebooksStore.use()
@@ -31,6 +31,11 @@ export function EntityPicker() {
   const file = useRef<HTMLInputElement>(null)
   const roots = childrenOf(stored, undefined)
   const open = stored.find((n) => n.id === editing?.id)
+  // Le total part de la racine chiffrée : la racine enregistrée compterait ses lignes au TJM pour 0.
+  const totalOf = (id: string) => {
+    const root = shown.find((n) => n.id === id)
+    return root ? folderTotal(shown, root) : 0
+  }
 
   const readFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const picked = event.target.files?.[0]
@@ -45,7 +50,7 @@ export function EntityPicker() {
   }
 
   return (
-    <Screen title="Entités" lead={desktop ? undefined : <Logo />} actions={<MonthPicker view={view} onChange={setView} />}>
+    <Screen title="Entités" lead={desktop ? undefined : <Logo />}>
       <div className="entities">
         {roots.map((root) => (
           <div key={root.id} className="entity-wrap">
@@ -54,7 +59,7 @@ export function EntityPicker() {
                 {(root.name.trim()[0] ?? '?').toUpperCase()}
               </span>
               <span className="entity-name">{root.name || 'Sans titre'}</span>
-              <span className="entity-total num">{fmtSigned(folderTotal(shown, root))} €</span>
+              <span className="entity-total num">{fmtSigned(totalOf(root.id))} €</span>
             </Link>
             <button type="button" className="entity-edit" aria-label={`Modifier ${root.name || 'l’entité'}`} onClick={() => setEditing({ id: root.id })}>
               <PencilIcon size={14} />

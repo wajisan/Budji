@@ -10,7 +10,7 @@ const HOME: Tab = { to: '/', label: 'Entités', icon: <GridIcon size={20} />, en
 
 /**
  * Cadre d'une entité : barre latérale en large ; sinon onglets en bas, absents des écrans secondaires (`bare`).
- * Le calendrier n'est proposé que si l'entité a une ligne au TJM ; les crédits sont listés par la barre elle-même.
+ * « Jours travaillés » n'est proposé que si l'entité a une ligne au TJM ; les crédits sont listés par la barre elle-même.
  */
 export function Layout({ bare = false }: { bare?: boolean }) {
   const desktop = useDesktop()
@@ -22,7 +22,7 @@ export function Layout({ bare = false }: { bare?: boolean }) {
   const daily = entityOf(all, entity ?? '').some((n) => n.bills.some((bill) => bill.period === 'day'))
   const apercu: Tab = { to: base, label: 'Aperçu du mois', icon: <ChartIcon size={20} />, end: true }
   const prelevements: Tab = { to: `${base}/prelevements`, label: 'Prélèvements', icon: <DebitIcon size={20} /> }
-  const calendar: Tab = { to: `${base}/cra`, label: 'Calendrier', icon: <CalendarIcon size={20} /> }
+  const calendar: Tab = { to: `${base}/cra`, label: 'Jours travaillés', icon: <CalendarIcon size={20} /> }
 
   return (
     <div className={desktop ? 'app wide' : 'app'}>

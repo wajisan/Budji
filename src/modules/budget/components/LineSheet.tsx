@@ -61,7 +61,7 @@ export function LineSheet({ notebook, index, add = 'expense', transfer = false, 
   // Lien vers le détail d'une ligne spéciale ; sa flèche retour ramène ici.
   const detail =
     bill && draft.type === 'day'
-      ? { to: `/e/${entity}/cra?ligne=${encodeURIComponent(bill.calendar ?? MAIN_CALENDAR)}`, label: 'Jours travaillés au calendrier' }
+      ? { to: `/e/${entity}/cra?ligne=${encodeURIComponent(bill.calendar ?? MAIN_CALENDAR)}`, label: 'Voir les jours travaillés' }
       : bill && draft.type === 'loan' && draft.loan && loanName
         ? { to: `/e/${entity}/credits/${draft.loan}`, label: `Détail du crédit ${loanName}` }
         : undefined
