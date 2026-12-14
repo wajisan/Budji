@@ -8,9 +8,11 @@ RUN bun run build
 # Le serveur n'a aucune dépendance : Bun, son code et le front construit suffisent.
 FROM oven/bun:1-slim
 WORKDIR /app
-ENV NODE_ENV=production DATA_DIR=/data DIST_DIR=/app/dist API_PORT=8080 TRUST_PROXY=true
+ENV NODE_ENV=production DATA_DIR=/data DIST_DIR=/app/dist APK_DIR=/app/android API_PORT=8080 TRUST_PROXY=true
 COPY --from=build /app/dist ./dist
 COPY server ./server
+# APK construit sur le poste de dev et commité (scripts/build-android-apk.ts), servi par /api/apk.
+COPY android/budji.apk android/apk.json ./android/
 # /data (volume) appartient à l'utilisateur non privilégié `bun` : un volume nommé neuf en hérite.
 RUN mkdir -p /data && chown bun:bun /data && rm -f server/*.test.ts
 USER bun

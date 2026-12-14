@@ -1,0 +1,12 @@
+<!-- Logo Budji : une courbe qui monte en segments droits, trait noir. Même tracé que public/favicon.svg (viewBox 200). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- 200 → 72 (zone visible de l'icône adaptative), centrée : échelle 0,36, décalage 18. -->
+    <group android:scaleX="0.36" android:scaleY="0.36" android:translateX="18" android:translateY="18">
+        <path
+            android:strokeColor="#0A0A0A" android:strokeWidth="13"
+            android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M46,140H58L86,92L116,116L144,60H156" />
+    </group>
+</vector>

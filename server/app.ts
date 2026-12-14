@@ -12,6 +12,8 @@ export type AppConfig = {
   distDir?: string
   /** Origines admises pour les requêtes qui modifient ; vide = même hôte que la requête. */
   allowedOrigins?: string[]
+  /** Dossier de l'APK Android (`budji.apk` + `apk.json`, construits sur le poste de dev et commités). */
+  apkDir?: string
   /** Cookie `Secure` (HTTPS). Faux seulement en dev sur http://localhost. */
   secureCookie?: boolean
   now?: () => number
@@ -70,6 +72,25 @@ export function createApp(config: AppConfig) {
   type Handler = (ctx: Ctx) => Promise<Response> | Response
   const routes: [string, string, Handler][] = [
     ['GET', '/api/health', () => json({ ok: true })],
+
+    ['GET', '/api/apk/info', async () => {
+      const apk = config.apkDir ? Bun.file(join(config.apkDir, 'budji.apk')) : undefined
+      if (!apk || !(await apk.exists())) return json({ available: false })
+      const meta: object = await Bun.file(join(config.apkDir!, 'apk.json')).json().catch(() => ({}))
+      return json({ ...meta, available: true, bytes: apk.size })
+    }],
+
+    ['GET', '/api/apk', async () => {
+      const apk = config.apkDir ? Bun.file(join(config.apkDir, 'budji.apk')) : undefined
+      if (!apk || !(await apk.exists())) throw new HttpError(404, 'not_found')
+      return new Response(apk, {
+        headers: {
+          'Content-Type': 'application/vnd.android.package-archive',
+          'Content-Disposition': 'attachment; filename="budji.apk"',
+          'Cache-Control': 'no-cache',
+        },
+      })
+    }],
 
     ['GET', '/api/auth/me', (ctx) => json(me(authed(ctx, { allowMustChange: true }).user))],
 
