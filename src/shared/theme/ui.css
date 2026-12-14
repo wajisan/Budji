@@ -24,6 +24,8 @@
 .app.wide .fab { right: 32px; bottom: 32px; }
 
 .side { flex: 0 0 300px; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 28px; padding: 24px 16px; border-right: 1px solid var(--line); background: var(--fill-2); }
+/* Barre à la couleur de l'entité : survols et vue courante restent lisibles sur ce fond. */
+.side[data-colored] { --fill: color-mix(in srgb, var(--bg) 60%, transparent); --ink-2: var(--ink-soft); }
 .side-brand b { display: flex; align-items: center; gap: 10px; }
 .side-brand a { color: inherit; text-decoration: none; }
 .side-brand { display: flex; align-items: center; justify-content: space-between; padding-left: 10px; font-size: 20px; letter-spacing: -0.02em; }

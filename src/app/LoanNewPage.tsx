@@ -12,7 +12,9 @@ export function LoanNewPage() {
   const root = entityOf(all, entity)[0]
   const rows = root ? [{ notebook: root, depth: 0 }, ...flatten(all, entity, 1)] : []
   const [picked, setPicked] = useState<string>()
-  const folder = picked ?? (rows.some((row) => row.notebook.id === from) ? from! : entity)
+  // Ouvert depuis un dossier : le crédit y va, sans choix à faire.
+  const fixed = rows.some((row) => row.notebook.id === from) ? from! : undefined
+  const folder = fixed ?? picked ?? entity
   const back = from && from !== entity ? `/e/${entity}?dossier=${from}` : `/e/${entity}`
 
   return (
@@ -20,7 +22,7 @@ export function LoanNewPage() {
       entity={entity}
       back={back}
       extra={
-        <label className="form-field">
+        fixed ? undefined : <label className="form-field">
           <span className="label">Dossier</span>
           <select className="text-in" value={folder} onChange={(e) => setPicked(e.target.value)}>
             <FolderOptions rows={rows} />

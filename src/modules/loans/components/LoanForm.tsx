@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { DAY_ERROR, isDayValid } from '../../../shared/lib/day'
 import type { LoanConfig } from '../model/types'
 import { validateLoanConfig } from '../model/validation'
 import { LoanPreview } from './LoanPreview'
@@ -31,6 +32,7 @@ export function LoanForm({ initial, submitLabel, extra, onSubmit }: Props) {
   const [touched, setTouched] = useState(false)
   const validation = useMemo(() => {
     if (!value.name.trim()) return { ok: false as const, message: 'Indiquez un nom pour ce crédit.' }
+    if (!isDayValid(value.jour)) return { ok: false as const, message: DAY_ERROR }
     return validateLoanConfig(value)
   }, [value])
 
@@ -57,8 +59,8 @@ export function LoanForm({ initial, submitLabel, extra, onSubmit }: Props) {
         </label>
       ))}
       {extra}
-      {touched && !validation.ok && <p className="notice" role="alert">{validation.message}</p>}
-      <button type="submit" className="btn-primary">{submitLabel}</button>
+      {(touched || !isDayValid(value.jour)) && !validation.ok && <p className="notice" role="alert">{validation.message}</p>}
+      <button type="submit" className="btn-primary" disabled={!isDayValid(value.jour)}>{submitLabel}</button>
     </form>
     <LoanPreview value={value} />
     </div>

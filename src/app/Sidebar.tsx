@@ -9,9 +9,9 @@ const FolderNav = lazy(() => import('../modules/budget').then((m) => ({ default:
 export type Tab = { to: string; label: string; icon: ReactNode; end?: boolean }
 
 /** Barre latérale : le logo (retour aux entités), les vues, puis l'arborescence de l'entité ouverte. */
-export function Sidebar({ tabs }: { tabs: Tab[] }) {
+export function Sidebar({ tabs, background }: { tabs: Tab[]; background?: string }) {
   return (
-    <aside className="side">
+    <aside className="side" data-colored={background ? true : undefined} style={{ background }}>
       <div className="side-brand">
         <Link to="/" aria-label="Entités">
           <b>

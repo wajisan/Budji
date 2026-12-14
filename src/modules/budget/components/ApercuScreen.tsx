@@ -7,7 +7,7 @@ import { Logo } from '../../../shared/ui/Logo'
 import { Screen } from '../../../shared/ui/Screen'
 import { Switch } from '../../../shared/ui/Switch'
 import { useMediaQuery } from '../../../shared/lib/useMediaQuery'
-import { useMonth, type MonthView } from '../../cra'
+import { monthLabel, useMonth, type MonthView } from '../../cra'
 import { addNotebook, toggleCounted } from '../model/actions'
 import { automaticTotal, daysInMonth, debitSchedule, nextDebit, type Debit } from '../model/debits'
 import { overview, type OverviewLine, type OverviewRow } from '../model/overview'
@@ -16,10 +16,10 @@ import { billName, dailyDetail } from './billText'
 import { dragLine, useDropTarget } from './drag'
 import type { Editing } from './editing'
 import { LineSheet } from './LineSheet'
-import { MonthPicker } from './MonthPicker'
 import { NotebookSheet } from './NotebookSheet'
 import { OverviewSummary } from './Overview'
 import { QuickAdd } from './QuickAdd'
+import { SpecialSheet, type Special } from './SpecialSheet'
 import '../budget.css'
 
 /**
@@ -32,12 +32,14 @@ export function ApercuScreen() {
   const navigate = useNavigate()
   const { pathname, search } = useLocation()
   const [params] = useSearchParams()
-  const [view, setView] = useMonth()
+  // Le mois est celui choisi au calendrier : il chiffre les lignes au TJM et les crédits.
+  const [view] = useMonth()
   const stored = useEntityStored()
   const shown = useEntityResolved(view)
   const [editing, setEditing] = useState<Editing>(null)
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set())
   const [adding, setAdding] = useState<string | null>(null)
+  const [special, setSpecial] = useState<string | null>(null)
   const narrow = useMediaQuery('(max-width: 640px)')
   const drop = useDropTarget()
   const folder = shown.find((n) => n.id === params.get('dossier')) ?? shown[0]
@@ -62,31 +64,35 @@ export function ApercuScreen() {
   const [own, ...subfolders] = data.tables
   // Colonnes affichées : une saisie ne doit pas en créer d'autres sur un écran étroit.
   const columns = narrow ? 2 : 4
-  const quickAdd = (id: string, name: string, autoFocus?: boolean) => (
-    <tr className="quick-row" onClick={(event) => event.stopPropagation()}>
+  const quickAdd = (id: string, name: string) => (
+    <tr className="quick-row" data-open={adding === id} onClick={(event) => event.stopPropagation()}>
       <td colSpan={columns}>
-        <QuickAdd
-          folder={id}
-          name={name || 'Sans titre'}
-          autoFocus={autoFocus}
-          onDaily={() => setEditing({ id, mode: 'line', add: 'day' })}
-          loanTo={`/e/${entity}/credits/nouveau?dossier=${id}`}
-        />
+        <QuickAdd folder={id} name={name || 'Sans titre'} open={adding === id} onClose={() => setAdding(null)} onSpecial={() => setSpecial(id)} />
       </td>
     </tr>
   )
+  const pickSpecial = (parent: string, choice: Special) => {
+    setSpecial(null)
+    setAdding(null)
+    if (choice === 'day') setEditing({ id: parent, mode: 'line', add: 'day' })
+    else if (choice === 'loan') navigate(`/e/${entity}/credits/nouveau?dossier=${parent}`)
+    else {
+      const { id } = addNotebook(parent)
+      navigate(folderPath(entity, id))
+      setEditing({ id, mode: 'folder' })
+    }
+  }
+  const specialFolder = shown.find((n) => n.id === special)
 
   return (
     <Screen
       title={folder.name || 'Sans titre'}
       back={root ? undefined : folderPath(entity, folder.parentId!)}
       lead={root && !desktop ? <Link to="/" aria-label="Changer d'entité"><Logo /></Link> : undefined}
-      actions={desktop ? <MonthPicker view={view} onChange={setView} /> : undefined}
     >
       <div className="apercu">
-        {!desktop && <MonthPicker view={view} onChange={setView} />}
         <div className="folder-head">
-          <span className="label">Aperçu du mois</span>
+          <span className="label">Aperçu de {monthLabel(view).toLowerCase()}</span>
           {!root && <Switch label="Compté" checked={folder.countMe} onChange={() => toggleCounted(folder.id)} />}
           <button type="button" className="link-btn" onClick={() => setEditing({ id: folder.id, mode: 'folder' })}>
             <PencilIcon size={16} /> Modifier
@@ -99,22 +105,35 @@ export function ApercuScreen() {
           <table className="lines">
             <thead>
               <tr>
-                <th scope="col">Nom</th>
+                <th scope="col">
+                  <span className="line-name">
+                    Nom
+                    <button
+                      type="button"
+                      className="row-btn"
+                      aria-label={`Ajouter une ligne dans ${folder.name || 'Sans titre'}`}
+                      aria-expanded={adding === folder.id}
+                      onClick={() => setAdding(adding === folder.id ? null : folder.id)}
+                    >
+                      <PlusIcon size={16} />
+                    </button>
+                  </span>
+                </th>
                 <th scope="col" className="opt">Détail</th>
                 <th scope="col" className="opt">Le</th>
                 <th scope="col">Montant</th>
               </tr>
             </thead>
             <tbody>
+              {quickAdd(folder.id, folder.name)}
               {own.rows.map((row, index) => (
                 <Row key={index} row={row} onOpen={openLine} />
               ))}
-              {quickAdd(folder.id, folder.name)}
             </tbody>
             {subfolders.map((table) => {
               const { id, countMe } = table.folder
               const name = table.folder.name || 'Sans titre'
-              const open = unfolded.has(id) || adding === id
+              const open = unfolded.has(id)
               const openFolder = () => navigate(folderPath(entity, id))
               return (
                 // Tout le groupe ouvre le sous-dossier : ses lignes ne se cliquent pas.
@@ -129,8 +148,8 @@ export function ApercuScreen() {
                           aria-label={`Lignes de ${name}`}
                           onClick={(event) => {
                             event.stopPropagation()
-                            if (open) setAdding(null)
-                            if (open === unfolded.has(id)) toggle(id)
+                            if (open && adding === id) setAdding(null)
+                            toggle(id)
                           }}
                         >
                           {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
@@ -141,9 +160,11 @@ export function ApercuScreen() {
                           type="button"
                           className="row-btn"
                           aria-label={`Ajouter une ligne dans ${name}`}
+                          aria-expanded={adding === id}
                           onClick={(event) => {
                             event.stopPropagation()
-                            setAdding(id)
+                            if (!open) toggle(id)
+                            setAdding(adding === id ? null : id)
                           }}
                         >
                           <PlusIcon size={16} />
@@ -152,8 +173,8 @@ export function ApercuScreen() {
                     </th>
                     <td className="num">{fmtSigned(table.total)} €</td>
                   </tr>
+                  {quickAdd(id, name)}
                   {open && table.rows.map((row, index) => <Row key={index} row={row} nested drop={drop} />)}
-                  {adding === id && quickAdd(id, name, true)}
                 </tbody>
               )
             })}
@@ -164,6 +185,7 @@ export function ApercuScreen() {
         </div>
       </div>
 
+      {specialFolder && <SpecialSheet name={specialFolder.name || 'Sans titre'} onPick={(choice) => pickSpecial(specialFolder.id, choice)} onClose={() => setSpecial(null)} />}
       {open && editing?.mode === 'line' && <LineSheet notebook={open} index={editing.index} add={editing.add} onClose={() => setEditing(null)} />}
       {open && editing?.mode === 'folder' && <NotebookSheet notebook={open} onClose={() => setEditing(null)} />}
     </Screen>
