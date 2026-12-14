@@ -1,7 +1,8 @@
 import { fromDraft, toBill } from './bills'
 import type { EntityColor } from './colors'
 import { moveLine, putLine, removeLines, reorderLine, setLinesDay, type LineRef } from './lines'
-import { removeFolders, reparent } from './tree'
+import { placeFolder, removeFolders, reparent } from './tree'
+import { dropOrphanTransfers, linkTransfer, newTransferId, peerFits, withPeers } from './transfers'
 import { createNotebook, notebooksStore } from './storage'
 import type { Bill, DraftBill, Notebook } from './types'
 
@@ -27,13 +28,27 @@ export function setColor(id: string, color: EntityColor | undefined): void {
   update(id, ({ color: _previous, ...n }) => (color ? { ...n, color } : n))
 }
 
-/** Enregistre la saisie d'une ligne dans le dossier `to` ; sans `from`, c'est une nouvelle ligne. */
+/**
+ * Enregistre la saisie d'une ligne dans le dossier `to` ; sans `from`, c'est une nouvelle ligne.
+ * Avec `draft.peer`, c'est un virement : l'autre moitié est accordée dans ce dossier d'une autre entité.
+ */
 export function saveLine(from: LineRef | undefined, draft: DraftBill, to: string): void {
-  notebooksStore.set((all) => putLine(all, from, fromDraft(draft), to))
+  notebooksStore.set((all) => {
+    const previous = from ? all.find((n) => n.id === from.folder)?.bills[from.index] : undefined
+    const peer = (draft.type === 'income' || draft.type === 'expense') && draft.peer && peerFits(all, to, draft.peer) ? draft.peer : undefined
+    const id = previous?.transfer ?? (peer ? newTransferId() : undefined)
+    const bill = fromDraft(draft)
+    const saved = peer ? { ...bill, transfer: id } : bill
+    const next = putLine(all, from, saved, to)
+    return id ? linkTransfer(next, to, { ...saved, transfer: id }, peer) : next
+  })
 }
 
-export function removeLine({ folder, index }: LineRef): void {
-  update(folder, (n) => ({ ...n, bills: n.bills.filter((_, i) => i !== index) }))
+/** Retire des lignes, et l'autre moitié des virements touchés. */
+const withoutOrphans = (change: (all: Notebook[]) => Notebook[]) => notebooksStore.set((all) => dropOrphanTransfers(all, change(all)))
+
+export function removeLine(ref: LineRef): void {
+  withoutOrphans((all) => removeLines(all, [ref]))
 }
 
 export function dropLine(from: LineRef, to: string): void {
@@ -74,19 +89,24 @@ export function removeLoanLines(loan: string): void {
 
 /** Supprime un dossier avec ses lignes et ses sous-dossiers. */
 export function removeNotebook(id: string): void {
-  notebooksStore.set((all) => removeFolders(all, [id]))
+  withoutOrphans((all) => removeFolders(all, [id]))
 }
 
 /** Supprime d'un coup des lignes et des dossiers (avec leur contenu). */
 export function removeItems(lines: readonly LineRef[], folders: readonly string[]): void {
-  notebooksStore.set((all) => removeFolders(removeLines(all, lines), folders))
+  withoutOrphans((all) => removeFolders(removeLines(all, lines), folders))
 }
 
-/** Même jour du mois pour plusieurs lignes ; `undefined` le leur retire. */
+/** Même jour du mois pour plusieurs lignes (et l'autre moitié des virements) ; `undefined` le leur retire. */
 export function setDay(lines: readonly LineRef[], day: number | undefined): void {
-  notebooksStore.set((all) => setLinesDay(all, lines, day))
+  notebooksStore.set((all) => setLinesDay(all, withPeers(all, lines), day))
 }
 
 export function moveNotebook(id: string, parentId: string | undefined): void {
   notebooksStore.set((all) => reparent(all, id, parentId))
+}
+
+/** Range un dossier juste avant ou après un autre (ordre, et au besoin changement de parent). */
+export function placeNotebook(id: string, target: string, side: 'before' | 'after'): void {
+  notebooksStore.set((all) => placeFolder(all, id, target, side))
 }

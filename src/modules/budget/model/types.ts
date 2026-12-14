@@ -18,6 +18,11 @@ export type Bill = {
   day?: number
   /** Ligne liée : identifiant du crédit dans le module Crédits. */
   loan?: string
+  /**
+   * Virement entre deux entités : identifiant partagé par ses deux moitiés, une dépense dans l'une et le revenu
+   * opposé dans l'autre (`model/transfers.ts` les garde accordées).
+   */
+  transfer?: string
   /** Ligne au TJM : calendrier du CRA qui donne ses jours travaillés. */
   calendar?: string
   /** Ligne au TJM : part retirée du chiffre d'affaires, en %. Gardée, plus saisie ni déduite pour l'instant. */
@@ -54,4 +59,6 @@ export type DraftBill = {
   charges?: string
   loan?: string
   day?: string
+  /** Revenu ou dépense : dossier d'une autre entité qui porte l'autre moitié du virement ; vide, aucun virement. */
+  peer?: string
 }

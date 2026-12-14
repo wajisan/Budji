@@ -7,9 +7,9 @@ import type { Notebook } from './types'
 
 const view = { year: 2026, month: 11 }
 const stored: Notebook[] = [
-  { id: 'pro', name: 'Pro', countMe: true, color: 'bleu', bills: [{ label: 'Mission', value: 500, period: 'day', calendar: 'main', day: 5 }, { label: 'Compta', value: -90 }] },
+  { id: 'pro', name: 'Pro', countMe: true, color: 'bleu', bills: [{ label: 'Mission', value: 500, period: 'day', calendar: 'main', day: 5 }, { label: 'Compta', value: -90 }, { label: 'Paie', value: -1500, transfer: 't1' }] },
   { id: 'voiture', name: 'Voiture', countMe: false, parentId: 'pro', bills: [{ label: '', value: 0, kind: 'expense', period: 'loan', loan: 'c1' }] },
-  { id: 'perso', name: 'Perso', countMe: true, bills: [{ label: 'Loyer', value: -800 }] },
+  { id: 'perso', name: 'Perso', countMe: true, bills: [{ label: 'Loyer', value: -800 }, { label: 'Paie', value: 1500, transfer: 't1' }] },
 ]
 const loans: Loan[] = [{ id: 'c1', name: 'Auto', createdAt: '', credit: '12000', taux: '3', mois: '48', firstDate: '2026-01', mensualiteInput: '', entity: 'pro' }]
 const cra: CraState = { presence: ['2026-12-01', '2026-12-02'], absences: [], seeded: ['2026-12'] }
@@ -24,6 +24,7 @@ describe('export', () => {
     expect(entity.nom).toBe('Pro')
     expect(entity.lignes[0]).toMatchObject({ type: 'tjm', montant: 500, montantDuMois: 1000, joursTravailles: 2, jour: 5 })
     expect(entity.lignes[1]).toMatchObject({ type: 'depense', montant: -90 })
+    expect(entity.lignes[2]).toMatchObject({ type: 'depense', virement: 't1', entiteLiee: 'Perso' })
     expect(entity.sousDossiers[0]).toMatchObject({ nom: 'Voiture', compte: false, lignes: [{ type: 'credit', credit: 'c1', montantDuMois: -265.61 }] })
     expect(entity.credits.map((loan) => loan.id)).toEqual(['c1'])
     expect(entity.calendriers.main.presence).toHaveLength(2)

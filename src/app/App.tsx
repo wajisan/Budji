@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { ConfirmProvider } from '../shared/ui/ConfirmDialog'
 import { EntityGate } from './EntityGate'
+import { HomeLayout } from './HomeLayout'
 import { Layout } from './Layout'
 
 // Un fichier JS par module : seul le module ouvert est téléchargé.
@@ -20,7 +21,9 @@ export function App() {
         <Suspense fallback={null}>
           <Routes>
             {/* Accueil : on choisit son entité (dossier racine), comme un profil. */}
-            <Route path="/" element={<EntityPicker />} />
+            <Route element={<HomeLayout />}>
+              <Route path="/" element={<EntityPicker />} />
+            </Route>
             <Route path="/e/:entity" element={<EntityGate />}>
               <Route element={<Layout />}>
                 {/* Aperçu du mois d'un dossier : `?dossier=`, la racine par défaut. */}

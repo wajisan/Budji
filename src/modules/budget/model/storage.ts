@@ -77,6 +77,7 @@ export function readBill(raw: unknown): Bill {
   if (value === 0 && per > 1 && bill.kind === undefined) bill.kind = n < 0 ? 'expense' : 'income'
   if (typeof raw.category === 'string' && raw.category) bill.category = raw.category
   if (raw.period === 'day') bill.period = 'day'
+  if (typeof raw.transfer === 'string' && raw.transfer && raw.period !== 'day' && raw.period !== 'loan') bill.transfer = raw.transfer
   const day = parseDay(typeof raw.day === 'number' ? raw.day : undefined)
   if (day) bill.day = day
   if (raw.period === 'loan' && typeof raw.loan === 'string' && raw.loan) {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { balance, fromDraft, toDraft } from './bills'
 import { readNotebooks, savable } from './storage'
-import { removalCount, removalText, removeFolders, entityOf, folderTrail, rootOf, flatten, folderSideTotal, folderTotal, grandTotal, reparent } from './tree'
+import { placeFolder, removalCount, removalText, removeFolders, entityOf, folderTrail, rootOf, flatten, folderSideTotal, folderTotal, grandTotal, reparent } from './tree'
 import type { Notebook } from './types'
 
 const folder = (id: string, value: number, parentId?: string, countMe = true): Notebook => ({
@@ -31,6 +31,15 @@ describe('dossiers', () => {
     expect(removalText(count)).toBe('2 dossiers et 3 lignes')
     expect(removalText({ folders: 1, lines: 0 })).toBe('1 dossier')
     expect(removalText({ folders: 0, lines: 1 })).toBe('1 ligne')
+  })
+
+  it('range un dossier avant ou après un autre, au besoin dans un autre parent', () => {
+    const names = (all: Notebook[], parent: string) => all.filter((n) => n.parentId === parent).map((n) => n.id)
+    expect(names(placeFolder(family, 'voiture', 'moi', 'before'), 'famille')).toEqual(['voiture', 'moi'])
+    const moved = placeFolder(family, 'pro', 'voiture', 'after')
+    expect(names(moved, 'famille')).toEqual(['moi', 'voiture', 'pro'])
+    expect(placeFolder(family, 'moi', 'pro', 'before')).toBe(family)
+    expect(placeFolder(family, 'moi', 'famille', 'before')).toBe(family)
   })
 
   it('supprime un dossier avec toute sa descendance', () => {

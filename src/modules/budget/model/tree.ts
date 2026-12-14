@@ -66,6 +66,20 @@ export function reparent(all: Notebook[], id: string, parentId: string | undefin
   return all.map((n) => (n.id === id ? withParent(n, parentId) : n))
 }
 
+/**
+ * Range le dossier `id` juste avant ou après `target`, dans le même parent que lui : ordre et rangement d'un coup.
+ * L'ordre des frères est celui du tableau. Rien ne change si `target` est une entité ou dans la descendance de `id`.
+ */
+export function placeFolder(all: Notebook[], id: string, target: string, side: 'before' | 'after'): Notebook[] {
+  const anchor = all.find((n) => n.id === target)
+  const moved = all.find((n) => n.id === id)
+  if (!anchor || !moved || id === target || anchor.parentId === undefined) return all
+  if (!parentCandidates(all, id).some((item) => item.notebook.id === anchor.parentId)) return all
+  const rest = all.filter((n) => n.id !== id)
+  const at = rest.indexOf(anchor) + (side === 'after' ? 1 : 0)
+  return [...rest.slice(0, at), withParent(moved, anchor.parentId), ...rest.slice(at)]
+}
+
 /** Dossiers et toute leur descendance. */
 export function subtreeIds(all: readonly Notebook[], ids: Iterable<string>): Set<string> {
   const gone = new Set(ids)

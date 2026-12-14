@@ -13,7 +13,6 @@ import { LoanChart } from './LoanChart'
 import { LoanForm, type LoanFormValue } from './LoanForm'
 import { LoanSummary } from './LoanSummary'
 import { LumpSumSection } from './LumpSumSection'
-import { SavingsSection } from './SavingsSection'
 import { ScheduleSection } from './ScheduleSection'
 import '../loans.css'
 
@@ -65,9 +64,8 @@ function LoanDetail({ loan, base, onRemoved }: { loan: Loan; base: string } & Pr
         <div className="loan">
           <LoanSummary loan={loan} report={report} />
           <LoanChart report={report} />
-          <ScheduleSection loan={loan} report={report} />
           <LumpSumSection loan={loan} report={report} />
-          <SavingsSection loan={loan} report={report} />
+          <ScheduleSection loan={loan} report={report} />
         </div>
       )}
       {editing && (
