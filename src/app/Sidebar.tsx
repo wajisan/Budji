@@ -9,12 +9,20 @@ const LoanNav = lazy(() => import('../modules/budget').then((m) => ({ default: m
 
 export type Tab = { to: string; label: string; icon: ReactNode; end?: boolean }
 
-/** Barre latérale : le logo et le nom de l'entité (retour aux entités), les vues, ses crédits s'il y en a, puis son arborescence. */
-export function Sidebar({ tabs, title, background }: { tabs: Tab[]; title: string; background?: string }) {
+type Props = {
+  tabs: Tab[]
+  title: string
+  background?: string
+  /** Sous les vues ; par défaut, les crédits et l'arborescence de l'entité ouverte. */
+  children?: ReactNode
+}
+
+/** Barre latérale : le logo et un titre (retour aux entités), les vues, puis les crédits et l'arborescence de l'entité. */
+export function Sidebar({ tabs, title, background, children }: Props) {
   return (
     <aside className="side" data-colored={background ? true : undefined} style={{ background }}>
       <div className="side-brand">
-        <Link to="/" aria-label={`${title} : changer d’entité`}>
+        <Link to="/" aria-label={`${title} : entités`}>
           <b>
             <Logo />
             <span className="side-title">{title}</span>
@@ -31,10 +39,12 @@ export function Sidebar({ tabs, title, background }: { tabs: Tab[]; title: strin
           </NavLink>
         ))}
       </nav>
-      <Suspense fallback={null}>
-        <LoanNav />
-        <FolderNav />
-      </Suspense>
+      {children ?? (
+        <Suspense fallback={null}>
+          <LoanNav />
+          <FolderNav />
+        </Suspense>
+      )}
     </aside>
   )
 }

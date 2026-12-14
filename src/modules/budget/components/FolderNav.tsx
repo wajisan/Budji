@@ -11,7 +11,7 @@ import { dragFolder, useDropTarget } from './drag'
 import { NotebookSheet } from './NotebookSheet'
 import '../budget.css'
 
-/** Arborescence de l'entité ouverte dans la barre latérale ; un crédit y est un sous-dossier, qui mène à son détail. Un dossier s'y glisse sur un autre. */
+/** Arborescence de l'entité ouverte dans la barre latérale ; un crédit y est un sous-dossier, qui mène à son détail. Un dossier s'y glisse sur un autre, ou à son bord pour changer l'ordre. Sous-dossiers repliés de base. */
 export function FolderNav() {
   const [view] = useMonth()
   const entity = useEntityId()
@@ -20,7 +20,8 @@ export function FolderNav() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [params] = useSearchParams()
-  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
+  // Dossiers dont on a changé l'état : de base, seuls la racine et le chemin du dossier ouvert sont dépliés.
+  const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
   const [created, setCreated] = useState<string | null>(null)
   const drop = useDropTarget()
 
@@ -30,8 +31,10 @@ export function FolderNav() {
   const opened = stored.find((n) => n.id === created)
   const root = notebooks[0]
 
+  const path = new Set<string>()
+  for (let at = notebooks.find((n) => n.id === current)?.parentId; at !== undefined; at = notebooks.find((n) => n.id === at)?.parentId) path.add(at)
   const toggle = (id: string) =>
-    setClosed((previous) => {
+    setToggled((previous) => {
       const next = new Set(previous)
       if (!next.delete(id)) next.add(id)
       return next
@@ -47,7 +50,7 @@ export function FolderNav() {
   const branch = (folder: Notebook, depth: number) => {
     const children = childrenOf(notebooks, folder.id)
     const loans = folder.bills.filter((bill) => bill.linked?.name)
-    const open = !closed.has(folder.id)
+    const open = (folder.id === root?.id || path.has(folder.id)) !== toggled.has(folder.id)
     const name = folder.name || 'Sans titre'
     const nested = children.length + loans.length > 0
     return (

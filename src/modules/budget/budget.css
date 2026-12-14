@@ -157,7 +157,7 @@
 @media (max-width: 640px) {
   .lines .opt { display: none; }
   .lines tr > :first-child { width: auto; }
-  .lines thead th:last-child { width: 130px; }
+  .lines:not(.debit-table) thead th.num { width: 110px; }
   .quick-add .amount { flex: 1 1 90px; }
 }
 
@@ -199,3 +199,27 @@
 .pick-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 12px; border-radius: 12px; font-size: 15px; font-weight: 500; cursor: pointer; }
 .pick-row:hover { background: var(--fill-2); }
 .pick-row .stack { display: flex; flex-direction: column; gap: 2px; }
+
+/* Colonne du « + » à droite, « Montant » au-dessus des montants. */
+.lines .num { text-align: right; font-weight: 600; }
+.lines thead th.num { text-align: right; }
+.lines .add-cell { width: 52px; padding-left: 0; padding-right: 12px; text-align: right; }
+.lines tbody:not([data-excluded]) tr:not([data-excluded]) > td.num { color: var(--ink); }
+.lines thead .sort-btn { font-weight: 600; }
+.lines thead th.num .sort-btn { justify-content: flex-end; }
+
+/* Dossier glissé au bord d'un autre : il se rangera juste avant ou après. */
+.lines tbody[data-drop='before'] > tr:first-child > * { box-shadow: inset 0 2px 0 var(--ink); }
+.lines tbody[data-drop='after'] > tr:last-child > * { box-shadow: inset 0 -2px 0 var(--ink); }
+.folder[data-drop='before'] { box-shadow: inset 0 2px 0 var(--ink); }
+.folder[data-drop='after'] { box-shadow: inset 0 -2px 0 var(--ink); }
+
+/* Formulaire d'une ligne spéciale : lien vers son détail. */
+.detail-link { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 0 14px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); font-size: 14px; font-weight: 600; }
+.detail-link:hover { background: var(--fill-2); }
+
+/* Virement : l'entité d'en face, à sa couleur. */
+.peer-tag, .lines .peer-tag { border-color: transparent; background: var(--fill); color: var(--ink); white-space: nowrap; }
+.peer-tag:hover { box-shadow: inset 0 0 0 1px var(--ink); }
+.debit-table a.chip:hover { background: var(--line-strong); color: var(--ink); }
+.debit-table thead th:nth-child(4) .sort-btn { justify-content: flex-end; }

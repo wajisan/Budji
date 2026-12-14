@@ -5,16 +5,20 @@ import { lumpSum } from '../model/summary'
 import type { Loan } from '../model/types'
 import type { LoanReport } from '../model/useLoanReport'
 import { fmtMonthYear } from '../model/yearMonth'
+import { SavingsSection } from './SavingsSection'
 
-/** Simulation : un remboursement ponctuel aujourd'hui, à mensualité inchangée. Rien n'est enregistré. */
+/**
+ * Section « Remboursement anticipé » : un remboursement ponctuel aujourd'hui, à mensualité inchangée (rien n'est
+ * enregistré), puis la simulation avec l'épargne.
+ */
 export function LumpSumSection({ loan, report }: { loan: Loan; report: LoanReport }) {
   const [amount, setAmount] = useState('')
   const { current, rows } = report
   const result = lumpSum(rows, current, parseAmount(loan.taux) / 100 / 12, rows[0]?.total ?? 0, parseAmount(amount))
 
   return (
-    <section className="panel">
-      <h2>Et si je remboursais une partie maintenant ?</h2>
+    <section className="col" style={{ gap: 16 }}>
+      <h2>Remboursement anticipé</h2>
       <label className="form-field">
         <span className="label">Montant remboursé aujourd'hui (€)</span>
         <input className="text-in" inputMode="decimal" placeholder="10 000" value={amount} onChange={(e) => setAmount(e.target.value)} />
@@ -33,6 +37,7 @@ export function LumpSumSection({ loan, report }: { loan: Loan; report: LoanRepor
           </div>
         </div>
       )}
+      <SavingsSection loan={loan} report={report} />
     </section>
   )
 }

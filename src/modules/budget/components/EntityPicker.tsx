@@ -4,6 +4,7 @@ import { fmtSigned } from '../../../shared/lib/format'
 import { DownloadIcon, PencilIcon, PlusIcon } from '../../../shared/ui/Icons'
 import { Logo } from '../../../shared/ui/Logo'
 import { Screen } from '../../../shared/ui/Screen'
+import { useDesktop } from '../../../shared/lib/useMediaQuery'
 import { useMonth } from '../../cra'
 import { addNotebook } from '../model/actions'
 import { entityBackground } from '../model/colors'
@@ -19,6 +20,8 @@ import '../budget.css'
 /** Accueil : choisir l'entité (dossier racine) à gérer, à la façon d'un profil ; exporter ou importer des entités. */
 export function EntityPicker() {
   const [view, setView] = useMonth()
+  // En large, la barre latérale porte déjà le logo.
+  const desktop = useDesktop()
   const stored = notebooksStore.use()
   const shown = useResolvedNotebooks(view)
   const [editing, setEditing] = useState<{ id: string; creating?: boolean } | null>(null)
@@ -42,7 +45,7 @@ export function EntityPicker() {
   }
 
   return (
-    <Screen title="Entités" lead={<Logo />} actions={<MonthPicker view={view} onChange={setView} />}>
+    <Screen title="Entités" lead={desktop ? undefined : <Logo />} actions={<MonthPicker view={view} onChange={setView} />}>
       <div className="entities">
         {roots.map((root) => (
           <div key={root.id} className="entity-wrap">

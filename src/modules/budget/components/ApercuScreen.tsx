@@ -1,7 +1,8 @@
 import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { DAY_ERROR, parseDay } from '../../../shared/lib/day'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { fmtAmount, fmtSigned } from '../../../shared/lib/format'
+import { nextSort, sortBy, type Sort } from '../../../shared/lib/sort'
+import { SortHeader } from '../../../shared/ui/SortHeader'
 import { useDesktop } from '../../../shared/lib/useMediaQuery'
 import { useConfirm } from '../../../shared/ui/ConfirmDialog'
 import { ChevronDown, ChevronRight, FolderIcon, PencilIcon, PlusIcon } from '../../../shared/ui/Icons'
@@ -13,15 +14,19 @@ import { useMonth, type MonthView } from '../../cra'
 import { addNotebook, removeItems, setDay, toggleCounted } from '../model/actions'
 import { automaticTotal, daysInMonth, debitSchedule, nextDebit, type Debit } from '../model/debits'
 import type { LineRef } from '../model/lines'
-import { overview, type OverviewLine, type OverviewRow } from '../model/overview'
-import { removalCount, removalText } from '../model/tree'
+import { overview, type OverviewLine, type OverviewRow, type OverviewTable } from '../model/overview'
+import { childrenOf, removalCount, removalText } from '../model/tree'
+import { notebooksStore } from '../model/storage'
+import { transferNote } from '../model/transfers'
 import { folderPath, useEntityId, useEntityResolved, useEntityStored } from '../model/useEntity'
 import { billName, dailyDetail } from './billText'
 import { dragFolder, dragLine, useDropTarget, useLineDrop } from './drag'
 import type { Editing } from './editing'
 import { LineSheet } from './LineSheet'
+import { ManageBar } from './ManageBar'
 import { NotebookSheet } from './NotebookSheet'
 import { OverviewSummary } from './Overview'
+import { PeerTag } from './PeerTag'
 import { QuickAdd } from './QuickAdd'
 import { SpecialSheet, type Special } from './SpecialSheet'
 import '../budget.css'
@@ -30,12 +35,20 @@ import '../budget.css'
 const lineKey = ({ folder, index }: OverviewLine) => `l:${folder.id}:${index}`
 const folderKey = (id: string) => `f:${id}`
 
+type Column = 'name' | 'day' | 'amount'
+
+/** Valeur d'une ligne de tableau pour le tri. */
+const rowValue = (row: OverviewRow, column: Column) =>
+  column === 'name' ? (row.folder ? row.folder.name : billName(row.line.bill)) : column === 'day' ? row.line?.bill.day : row.folder ? row.total : row.line.amount
+const tableValue = (table: OverviewTable, column: Column) => (column === 'name' ? table.folder.name : column === 'amount' ? table.total : undefined)
+
 /** Une case du mode « Gérer », dans la première cellule de la ligne. */
 type Select = { checked: boolean; toggle: () => void; label: string }
 
 /**
  * Aperçu du mois d'un dossier (`?dossier=`, la racine de l'entité par défaut) : un seul tableau avec ses lignes, une
  * saisie directe, puis un groupe par sous-dossier, replié de base : un clic le déplie, un second ouvre son aperçu.
+ * Toute ligne s'ouvre dans son formulaire (une ligne spéciale y a un lien vers son détail). Les colonnes se trient.
  * Le crayon devant le titre modifie le dossier ; lignes et dossiers se déplacent en les glissant.
  * « Gérer » fait apparaître des cases : supprimer, ou donner un jour de prélèvement commun.
  */
@@ -44,7 +57,7 @@ export function ApercuScreen() {
   const entity = useEntityId()
   const navigate = useNavigate()
   const confirm = useConfirm()
-  const { pathname, search } = useLocation()
+
   const [params] = useSearchParams()
   // Le mois est celui choisi au calendrier : il chiffre les lignes au TJM et les crédits.
   const [view] = useMonth()
@@ -56,7 +69,8 @@ export function ApercuScreen() {
   const [special, setSpecial] = useState<string | null>(null)
   // Mode « Gérer » : propre au dossier affiché, perdu quand on en change.
   const [managed, setManaged] = useState<{ folder: string; picked: ReadonlySet<string> } | null>(null)
-  const [commonDay, setCommonDay] = useState('')
+  const [sort, setSort] = useState<Sort<Column>>(null)
+  const roots = childrenOf(notebooksStore.use(), undefined)
   const narrow = useMediaQuery('(max-width: 640px)')
   const drop = useDropTarget()
   const lineDrop = useLineDrop()
@@ -67,16 +81,12 @@ export function ApercuScreen() {
   const debits = debitSchedule(data.lines, daysInMonth(view))
   const open = editing ? stored.find((n) => n.id === editing.id) : undefined
   const root = folder.parentId === undefined
-  const here = pathname + search
   const managing = managed?.folder === folder.id
   const picked = managing ? managed.picked : new Set<string>()
 
-  const openLine = ({ folder: owner, index, bill }: OverviewLine) => {
-    if (bill.linked?.name) navigate(`/e/${entity}/credits/${bill.linked.id}`, { state: { back: here } })
-    // Une ligne au TJM s'ouvre au calendrier, son TJM prêt à changer ; la flèche ramène ici.
-    else if (bill.daily) navigate(`/e/${entity}/cra?ligne=${encodeURIComponent(bill.daily.calendar)}`, { state: { back: here } })
-    else setEditing({ id: owner.id, mode: 'line', index })
-  }
+  const openLine = ({ folder: owner, index }: OverviewLine) => setEditing({ id: owner.id, mode: 'line', index })
+  const sortRows = (rows: OverviewRow[]) => sortBy(rows, sort, rowValue)
+  const onSort = (column: Column) => setSort((current) => nextSort(current, column))
   const openFolder = (id: string) => navigate(folderPath(entity, id))
   const toggle = (id: string) =>
     setUnfolded((previous) => {
@@ -92,7 +102,8 @@ export function ApercuScreen() {
     })
   const select = (key: string, label: string): Select | undefined => (managing ? { checked: picked.has(key), toggle: () => pick(key), label } : undefined)
 
-  const [own, ...subfolders] = data.tables
+  const [own, ...unsorted] = data.tables
+  const subfolders = sortBy(unsorted, sort, tableValue)
   const pickedLines: LineRef[] = [...picked].flatMap((key) => {
     const [kind, id, index] = key.split(':')
     return kind === 'l' ? [{ folder: id, index: Number(index) }] : []
@@ -103,24 +114,16 @@ export function ApercuScreen() {
     ...subfolders.map((table) => folderKey(table.folder.id)),
   ]
   const allPicked = visibleKeys.length > 0 && visibleKeys.every((key) => picked.has(key))
-  const dayValue = parseDay(commonDay.trim())
 
   const removePicked = async () => {
     const count = removalText(removalCount(stored, pickedLines, pickedFolders))
-    const ok = await confirm({ title: 'Supprimer la sélection ?', message: `Cette suppression efface ${count}, sous-dossiers compris. Êtes-vous sûr ?`, confirmLabel: 'Supprimer', danger: true })
+    const ok = await confirm({ title: 'Supprimer la sélection ?', message: `Cette suppression efface ${count}${pickedFolders.length > 0 ? ', sous-dossiers compris' : ''}.${transferNote(stored, pickedLines)} Êtes-vous sûr ?`, confirmLabel: 'Supprimer', danger: true })
     if (!ok) return
     removeItems(pickedLines, pickedFolders)
     setManaged({ folder: folder.id, picked: new Set() })
   }
-  const applyDay = () => {
-    if (dayValue === undefined) return
-    setDay(pickedLines, dayValue)
-    setCommonDay('')
-    setManaged({ folder: folder.id, picked: new Set() })
-  }
-
-  // Colonnes affichées : une saisie ne doit pas en créer d'autres sur un écran étroit.
-  const columns = narrow ? 2 : 4
+  // Colonnes affichées (dont celle du « + ») : une saisie ne doit pas en créer d'autres sur un écran étroit.
+  const columns = narrow ? 3 : 5
   const quickAdd = (id: string, name: string) => (
     <tr className="quick-row" data-open={adding === id} onClick={(event) => event.stopPropagation()}>
       <td colSpan={columns}>
@@ -132,6 +135,7 @@ export function ApercuScreen() {
     setSpecial(null)
     setAdding(null)
     if (choice === 'day') setEditing({ id: parent, mode: 'line', add: 'day' })
+    else if (choice === 'transfer') setEditing({ id: parent, mode: 'line', add: 'expense', transfer: true })
     else if (choice === 'loan') navigate(`/e/${entity}/credits/nouveau?dossier=${parent}`)
     else {
       const { id } = addNotebook(parent)
@@ -184,36 +188,21 @@ export function ApercuScreen() {
 
         <div className="col" style={{ gap: 12 }}>
           {managing && (
-            <div className="manage-bar" role="toolbar" aria-label="Sélection">
-              <span className="small">
-                {picked.size === 0 ? 'Coche des lignes ou des dossiers' : `${picked.size} sélectionné${picked.size > 1 ? 's' : ''}`}
-              </span>
-              <form
-                className="manage-day"
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  applyDay()
-                }}
-              >
-                <input
-                  className="text-in"
-                  inputMode="numeric"
-                  placeholder="Jour"
-                  aria-label="Jour de prélèvement commun (1 à 31)"
-                  aria-invalid={commonDay.trim() !== '' && dayValue === undefined}
-                  title={DAY_ERROR}
-                  value={commonDay}
-                  onChange={(event) => setCommonDay(event.target.value)}
-                />
-                <button type="submit" className="btn-add" disabled={pickedLines.length === 0 || dayValue === undefined}>Mettre ce jour</button>
-              </form>
-              <button type="button" className="link-btn danger" disabled={picked.size === 0} onClick={removePicked}>Supprimer</button>
-            </div>
+            <ManageBar
+              count={picked.size}
+              lines={pickedLines.length}
+              hint="Coche des lignes ou des dossiers"
+              onDay={(day) => {
+                setDay(pickedLines, day)
+                setManaged({ folder: folder.id, picked: new Set() })
+              }}
+              onRemove={removePicked}
+            />
           )}
           <table className="lines" data-managing={managing || undefined}>
             <thead>
               <tr>
-                <th scope="col">
+                <th scope="col" className="name-col">
                   {managing ? (
                     <label className="line-name">
                       <input
@@ -225,18 +214,21 @@ export function ApercuScreen() {
                       Tout
                     </label>
                   ) : (
-                    'Nom'
+                    <button type="button" className="sort-btn" onClick={() => onSort('name')} aria-label="Trier par nom">
+                      Nom<span className="sort-mark" aria-hidden="true">{sort?.key === 'name' ? (sort.dir === 'asc' ? '↑' : '↓') : '↕'}</span>
+                    </button>
                   )}
                 </th>
                 <th scope="col" className="opt">Détail</th>
-                <th scope="col" className="opt">Le</th>
+                <SortHeader label="Le" column="day" sort={sort} onSort={onSort} className="opt" />
+                <SortHeader label="Montant" column="amount" sort={sort} onSort={onSort} className="num" />
                 <th scope="col" className="add-cell">{addButton(folder.id, folder.name, () => setAdding(adding === folder.id ? null : folder.id))}</th>
               </tr>
             </thead>
             <tbody>
               {quickAdd(folder.id, folder.name)}
-              {own.rows.map((row, index) => (
-                <Row key={index} row={row} onOpen={openLine} lineDrop={lineDrop} select={row.line && select(lineKey(row.line), billName(row.line.bill))} />
+              {sortRows(own.rows).map((row) => (
+                <Row key={row.line!.index} row={row} onOpen={openLine} lineDrop={sort ? undefined : lineDrop} select={row.line && select(lineKey(row.line), billName(row.line.bill))} />
               ))}
             </tbody>
             {subfolders.map((table) => {
@@ -255,7 +247,7 @@ export function ApercuScreen() {
                     onKeyDown={(event) => event.key === 'Enter' && event.target === event.currentTarget && onGroup()}
                     {...(managing ? undefined : dragFolder(id))}
                   >
-                    <th scope="row" colSpan={columns - 1}>
+                    <th scope="row" colSpan={columns - 2}>
                       <span className="line-name">
                         {groupSelect && <Check select={groupSelect} />}
                         <button
@@ -275,25 +267,23 @@ export function ApercuScreen() {
                         <span className="title-link">{name}</span>
                       </span>
                     </th>
-                    <td className="num">
-                      <span className="total-add">
-                        {fmtSigned(table.total)} €
-                        {addButton(id, name, () => {
-                          if (!isOpen) toggle(id)
-                          setAdding(adding === id ? null : id)
-                        })}
-                      </span>
+                    <td className="num">{fmtSigned(table.total)} €</td>
+                    <td className="add-cell">
+                      {addButton(id, name, () => {
+                        if (!isOpen) toggle(id)
+                        setAdding(adding === id ? null : id)
+                      })}
                     </td>
                   </tr>
                   {quickAdd(id, name)}
                   {isOpen &&
-                    table.rows.map((row, index) => (
+                    sortRows(table.rows).map((row) => (
                       <Row
-                        key={index}
+                        key={row.folder ? row.folder.id : row.line.index}
                         row={row}
                         nested
                         drop={drop}
-                        lineDrop={lineDrop}
+                        lineDrop={sort ? undefined : lineDrop}
                         onOpen={openLine}
                         onFolder={openFolder}
                         select={row.line ? select(lineKey(row.line), billName(row.line.bill)) : select(folderKey(row.folder.id), row.folder.name || 'Sans titre')}
@@ -309,8 +299,8 @@ export function ApercuScreen() {
         </div>
       </div>
 
-      {specialFolder && <SpecialSheet name={specialFolder.name || 'Sans titre'} onPick={(choice) => pickSpecial(specialFolder.id, choice)} onClose={() => setSpecial(null)} />}
-      {open && editing?.mode === 'line' && <LineSheet notebook={open} index={editing.index} add={editing.add} onClose={() => setEditing(null)} />}
+      {specialFolder && <SpecialSheet name={specialFolder.name || 'Sans titre'} transfer={roots.length > 1} onPick={(choice) => pickSpecial(specialFolder.id, choice)} onClose={() => setSpecial(null)} />}
+      {open && editing?.mode === 'line' && <LineSheet notebook={open} index={editing.index} add={editing.add} transfer={editing.transfer} onClose={() => setEditing(null)} />}
       {open && editing?.mode === 'folder' && <NotebookSheet notebook={open} onClose={() => setEditing(null)} />}
     </Screen>
   )
@@ -350,6 +340,7 @@ function Row({ row, onOpen, nested, drop, lineDrop, onFolder, select }: RowProps
   const ref = row.line && { folder: row.line.folder.id, index: row.line.index }
   let name: ReactNode = folder ? folder.name || 'Sans titre' : billName(row.line.bill)
   if (row.line?.bill.linked) name = <>{name}<span className="tag">Crédit</span></>
+  if (row.line?.bill.transfer) name = <>{name}<PeerTag bill={row.line.bill} /></>
   return (
     <tr
       className={nested ? 'nested' : undefined}
@@ -382,6 +373,7 @@ function Row({ row, onOpen, nested, drop, lineDrop, onFolder, select }: RowProps
       <td className="opt">{detail(row)}</td>
       <td className="opt">{row.line?.bill.day ? `${row.line.bill.day} du mois` : '—'}</td>
       <td className="num">{fmtSigned(folder ? row.total : row.line.amount)} €</td>
+      <td className="add-cell" />
     </tr>
   )
 }

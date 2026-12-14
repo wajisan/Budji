@@ -1,12 +1,13 @@
 import { useState, type DragEvent } from 'react'
-import { dropLine, moveNotebook, orderLine } from '../model/actions'
+import { dropLine, moveNotebook, orderLine, placeNotebook } from '../model/actions'
 import type { LineRef } from '../model/lines'
 import { notebooksStore } from '../model/storage'
 import { parentCandidates } from '../model/tree'
 
 /**
  * Glisser une ligne sur un dossier (tableau de l'aperçu ou arborescence) l'y range ; sur une autre ligne, elle prend sa place.
- * Un dossier se glisse de même sur un autre dossier, ou sur une ligne de ce dossier : il y est rangé.
+ * Un dossier se glisse de même sur un autre dossier, ou sur une ligne de ce dossier : il y est rangé. Lâché sur le
+ * bord haut ou bas d'un autre dossier, il se range juste avant ou après lui : c'est ainsi qu'on change leur ordre.
  */
 
 const LINE = 'application/x-budji-line'
@@ -59,30 +60,58 @@ function dropInto(folder: string) {
   end()
 }
 
-/** Attributs d'une zone de dépôt ; `data-over` la marque au survol. */
+type Zone = 'into' | 'before' | 'after'
+
+/** Le dossier glissé peut-il se ranger à côté de `folder`, dans le même parent ? */
+function siblingFits(folder: string): boolean {
+  if (draggedFolder === undefined || draggedFolder === folder) return false
+  const all = notebooksStore.get()
+  const parent = all.find((n) => n.id === folder)?.parentId
+  return parent !== undefined && parentCandidates(all, draggedFolder).some((item) => item.notebook.id === parent)
+}
+
+/** Zone visée : les bords d'un dossier (10 px au plus) rangent à côté, le reste range dedans. */
+function zoneOf(event: DragEvent, folder: string): Zone | undefined {
+  const isFolder = event.dataTransfer.types.includes(FOLDER)
+  if (!isFolder) return event.dataTransfer.types.includes(LINE) && dragged !== undefined && dragged.folder !== folder ? 'into' : undefined
+  const rect = event.currentTarget.getBoundingClientRect()
+  const edge = Math.min(10, rect.height / 4)
+  if (siblingFits(folder)) {
+    if (event.clientY < rect.top + edge) return 'before'
+    if (event.clientY > rect.bottom - edge) return 'after'
+  }
+  return folderFits(folder) ? 'into' : undefined
+}
+
+/** Attributs d'une zone de dépôt ; `data-over` la marque au survol, `data-drop` montre où un dossier se rangera. */
 export function useDropTarget() {
-  const [over, setOver] = useState<string>()
+  const [over, setOver] = useState<{ folder: string; zone: Zone }>()
   return (folder: string) => {
-    const accepts = (event: DragEvent) =>
-      (event.dataTransfer.types.includes(LINE) && dragged !== undefined && dragged.folder !== folder) ||
-      (event.dataTransfer.types.includes(FOLDER) && folderFits(folder))
+    const zone = over?.folder === folder ? over.zone : undefined
     return {
-      'data-over': over === folder || undefined,
+      'data-over': zone === 'into' || undefined,
+      'data-drop': zone === 'before' || zone === 'after' ? zone : undefined,
       onDragOver: (event: DragEvent) => {
-        if (!accepts(event)) return
+        const next = zoneOf(event, folder)
+        if (!next) return
         event.preventDefault()
         event.stopPropagation()
-        setOver(folder)
+        if (next !== zone) setOver({ folder, zone: next })
       },
       onDragLeave: (event: DragEvent) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver((current) => (current === folder ? undefined : current))
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver((current) => (current?.folder === folder ? undefined : current))
       },
       onDrop: (event: DragEvent) => {
-        if (!accepts(event)) return
+        const at = zoneOf(event, folder)
+        if (!at) return
         event.preventDefault()
         event.stopPropagation()
         setOver(undefined)
-        dropInto(folder)
+        if (at === 'into') dropInto(folder)
+        else {
+          placeNotebook(draggedFolder!, folder, at)
+          end()
+        }
       },
     }
   }

@@ -6,6 +6,7 @@ import { isEntityColor } from './colors'
 import { entityLoans } from './entityLoans'
 import { readBill } from './storage'
 import { childrenOf, folderTotal, removeFolders } from './tree'
+import { peerOf } from './transfers'
 import type { Bill, Notebook } from './types'
 
 /**
@@ -32,6 +33,9 @@ export type ExportLine = {
   joursTravailles?: number
   calendrier?: string
   credit?: string
+  /** Virement entre entités : identifiant commun aux deux moitiés, et l'entité d'en face. */
+  virement?: string
+  entiteLiee?: string
   categorie?: string
   cotisations?: number
 }
@@ -67,6 +71,7 @@ const README = [
   'Chaque entité (personne, société…) est un arbre de dossiers : « lignes » puis « sousDossiers », récursivement.',
   'Une ligne : « type » revenu, depense, tjm (revenu freelance = TJM × jours travaillés) ou credit (mensualité d’un crédit, toujours une dépense).',
   '« montant » est ce qui est saisi (signé : positif = revenu, négatif = dépense ; pour un tjm, le taux journalier). « montantDuMois » est le montant réel du mois de référence.',
+  '« virement » : la ligne est une moitié d’un virement entre deux entités (dépense d’un côté, revenu de l’autre, même identifiant) ; « entiteLiee » nomme l’entité d’en face. Ce n’est donc ni un vrai revenu ni une vraie dépense pour l’ensemble des entités.',
   '« jour » : jour du mois où la ligne est prélevée ou versée (absent : sans date ; une ligne de crédit prend alors le jour du crédit). « nomAffiche » : nom montré quand le libellé est vide.',
   '« compte » à false : le dossier n’est pas compté dans le total de son parent (simulation, budget à part). « totalDuMois » : lignes + sous-dossiers comptés.',
   '« credits » : capital emprunté (credit), taux annuel en % (taux), durée en mois (mois), première échéance AAAA-MM (firstDate), mensualité imposée (mensualiteInput, vide = calculée), assurance €/mois, jour de prélèvement, épargne prévue pour un remboursement anticipé ; « mensualiteDuMois » est la mensualité du mois de référence, assurance comprise.',
@@ -87,22 +92,26 @@ type Sources = {
 
 export function buildExport(ids: readonly string[], { stored, resolved, loans, cra, view }: Sources, now = new Date()): BudjiExport {
   const resolvedById = new Map(resolved.map((n) => [n.id, n]))
-  const exportFolder = (folder: Notebook, calendars: Set<string>): ExportFolder => {
+  const exportFolder = (folder: Notebook, calendars: Set<string>, root: string): ExportFolder => {
     const shown = resolvedById.get(folder.id) ?? folder
+    const peerName = (bill: Bill) => {
+      const peer = peerOf(stored, bill.transfer, root)
+      return peer && (stored.find((n) => n.id === peer.root)?.name || 'Sans titre')
+    }
     return {
       id: folder.id,
       nom: folder.name,
       compte: folder.countMe,
       totalDuMois: folderTotal(resolved, shown),
-      lignes: folder.bills.map((bill, index) => exportLine(bill, shown.bills[index] ?? bill, calendars)),
-      sousDossiers: childrenOf(stored, folder.id).map((child) => exportFolder(child, calendars)),
+      lignes: folder.bills.map((bill, index) => exportLine(bill, shown.bills[index] ?? bill, calendars, peerName(bill))),
+      sousDossiers: childrenOf(stored, folder.id).map((child) => exportFolder(child, calendars, root)),
     }
   }
   const entites = ids.flatMap((id): ExportEntity[] => {
     const root = stored.find((n) => n.id === id && n.parentId === undefined)
     if (!root) return []
     const calendars = new Set<string>()
-    const tree = exportFolder(root, calendars)
+    const tree = exportFolder(root, calendars, id)
     return [
       {
         ...tree,
@@ -115,7 +124,7 @@ export function buildExport(ids: readonly string[], { stored, resolved, loans, c
   return { format: EXPORT_FORMAT, version: EXPORT_VERSION, exporteLe: now.toISOString(), moisDeReference: monthKey(view), lisezMoi: README, entites }
 }
 
-function exportLine(bill: Bill, shown: Bill, calendars: Set<string>): ExportLine {
+function exportLine(bill: Bill, shown: Bill, calendars: Set<string>, peer: string | undefined): ExportLine {
   // Ordre des clés pensé pour la lecture : ce qu'est la ligne, puis ses montants, puis le reste.
   const line: ExportLine = {
     libelle: bill.label,
@@ -133,6 +142,10 @@ function exportLine(bill: Bill, shown: Bill, calendars: Set<string>): ExportLine
     if (bill.charges) line.cotisations = bill.charges
   }
   if (bill.loan) line.credit = bill.loan
+  if (bill.transfer) {
+    line.virement = bill.transfer
+    if (peer) line.entiteLiee = peer
+  }
   if (bill.category) line.categorie = bill.category
   return line
 }
@@ -196,6 +209,7 @@ function readLine(raw: Record<string, unknown>): Bill {
     loan: raw.credit,
     category: raw.categorie,
     charges: raw.cotisations,
+    transfer: raw.virement,
   })
 }
 
