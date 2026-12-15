@@ -10,14 +10,15 @@ import { Logo } from '../../../shared/ui/Logo'
 import { Screen } from '../../../shared/ui/Screen'
 import { Switch } from '../../../shared/ui/Switch'
 import { useMediaQuery } from '../../../shared/lib/useMediaQuery'
-import { useMonth, type MonthView } from '../../cra'
+import { fromKey, useMonth } from '../../cra'
 import { addNotebook, removeItems, setDay, toggleCounted } from '../model/actions'
-import { automaticTotal, daysInMonth, debitSchedule, nextDebit, type Debit } from '../model/debits'
+import { automaticTotal, nextDebit, upcoming, type Debit } from '../model/debits'
 import type { LineRef } from '../model/lines'
 import { overview, type OverviewLine, type OverviewRow, type OverviewTable } from '../model/overview'
 import { childrenOf, removalCount, removalText } from '../model/tree'
 import { notebooksStore } from '../model/storage'
 import { transferNote } from '../model/transfers'
+import { useSchedules } from '../model/useSchedules'
 import { folderPath, useEntityId, useEntityResolved, useEntityStored } from '../model/useEntity'
 import { billName, dailyDetail } from './billText'
 import { dragFolder, dragLine, useDropTarget, useLineDrop } from './drag'
@@ -76,10 +77,10 @@ export function ApercuScreen() {
   const drop = useDropTarget()
   const lineDrop = useLineDrop()
   const folder = shown.find((n) => n.id === params.get('dossier')) ?? shown[0]
+  const schedules = useSchedules(view, folder?.id)
   if (!folder) return null
 
   const data = overview(shown, folder.id)
-  const debits = debitSchedule(data.lines, daysInMonth(view))
   const open = editing ? stored.find((n) => n.id === editing.id) : undefined
   const root = folder.parentId === undefined
   const managing = managed?.folder === folder.id
@@ -184,7 +185,7 @@ export function ApercuScreen() {
           </div>
         )}
 
-        <OverviewSummary data={data} automatic={automaticTotal(debits)} next={<NextDebit debit={nextDebit(debits, view)} view={view} />} tools={manageButton} />
+        <OverviewSummary data={data} automatic={automaticTotal(schedules.current)} next={<NextDebit debit={nextDebit(upcoming(schedules, view))} />} tools={manageButton} />
 
         <div className="col" style={{ gap: 12 }}>
           {managing && (
@@ -400,16 +401,16 @@ function detail(row: OverviewRow): string {
   return ''
 }
 
-function NextDebit({ debit, view }: { debit: Debit | undefined; view: MonthView }) {
+function NextDebit({ debit }: { debit: Debit | undefined }) {
   const entity = useEntityId()
-  if (!debit) return null
+  if (!debit?.date) return null
   return (
     <Link to={`/e/${entity}/prelevements`} className="figure">
       <span className="label">Prochain prélèvement</span>
-      <b>{`Le ${debit.day} ${SHORT_MONTH.format(new Date(view.year, view.month, 1))}`}</b>
+      <b>{`Le ${SHORT_DATE.format(fromKey(debit.date))}`}</b>
       <span className="small">{billName(debit.line.bill)} · {fmtAmount(-debit.amount)} €</span>
     </Link>
   )
 }
 
-const SHORT_MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' })
+const SHORT_DATE = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })

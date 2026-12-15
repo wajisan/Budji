@@ -10,6 +10,7 @@ import { fmtShortMonth } from '../model/yearMonth'
 /** Les prochaines échéances ; tout l'échéancier à la demande, exportable en CSV. */
 export function ScheduleSection({ loan, report }: { loan: Loan; report: LoanReport }) {
   const [all, setAll] = useState(false)
+  const [error, setError] = useState('')
   const [showPast, setShowPast] = useState(false)
   const current = report.current?.mois ?? 1
   const from = all && showPast ? 1 : current
@@ -31,11 +32,12 @@ export function ScheduleSection({ loan, report }: { loan: Loan; report: LoanRepo
               {showPast ? 'Masquer les mois passés' : 'Afficher les mois passés'}
             </button>
           )}
-          <button type="button" className="link-btn" onClick={() => downloadScheduleCsv(report.rows, loan.name)}>
+          <button type="button" className="link-btn" onClick={() => setError(downloadScheduleCsv(report.rows, loan.name) ?? '')}>
             <DownloadIcon size={18} /> CSV
           </button>
         </div>
       )}
+      {all && error && <p className="notice" role="alert">{error}</p>}
       <ScheduleTable rows={rows} currentMois={report.current?.mois} earlyMois={report.early?.mois} />
       {insurance > 0 && <p className="small">Assurance de {fmtCents(insurance)} € par mois en plus de chaque échéance.</p>}
     </section>

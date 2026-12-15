@@ -77,21 +77,27 @@
 .strip-legend .now { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
 .debits-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
 
-.debit-table tr > :first-child { width: 68px; }
+.debit-table tr > :first-child { width: 88px; }
 .debit-table tr > :nth-child(4), .debit-table tr > :nth-child(5) { width: 20%; text-align: right; }
 .debit-table thead th:nth-child(4), .debit-table thead th:nth-child(5) { text-align: right; }
 .debit-table tbody td:first-child { font-weight: 600; color: var(--ink); }
 .debit-table tbody td:nth-child(4) { font-weight: 600; color: var(--ink); }
 .debit-table tbody td:last-child { font-weight: 400; }
 .debit-table tbody th { font-weight: 600; }
+.debit-table .opt.icon { line-height: 0; }
+.debit-table .nested-debit > th { padding-left: 40px; font-weight: 500; }
+.debit-table .nested-debit > td:nth-child(4) { font-weight: 500; }
 .chip { display: inline-block; max-width: 100%; padding: 2px 10px; border-radius: 999px; background: var(--fill); font-size: 12px; font-weight: 600; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
 .debit-table tfoot th, .debit-table tfoot td { border-bottom: 0; border-top: 1px solid var(--line); background: var(--fill-2); font-weight: 700; text-align: left; }
 .debit-table tfoot td { text-align: right; }
 .app:not(.wide) .debit-table th, .app:not(.wide) .debit-table td { padding: 10px 6px; font-size: 13px; }
-.app:not(.wide) .debit-table tr > :first-child { width: 44px; }
+.app:not(.wide) .debit-table tr > :first-child { width: 58px; }
+.app:not(.wide) .debit-table tbody th { white-space: normal; }
+.app:not(.wide) .debit-table tbody .line-name { gap: 4px; }
+.app:not(.wide) .debit-table .nested-debit > th { padding-left: 26px; }
 .app:not(.wide) .debit-table tr > :nth-child(3):not(.num) { display: none; }
 .app:not(.wide) .debit-table tbody td:nth-child(3), .app:not(.wide) .debit-table tfoot .debit-folder { display: none; }
-.app:not(.wide) .debit-table tr > :nth-child(4), .app:not(.wide) .debit-table tr > :nth-child(5) { width: 30%; }
+.app:not(.wide) .debit-table tr > :nth-child(4), .app:not(.wide) .debit-table tr > :nth-child(5) { width: 24%; }
 
 /* Freelance & CRA. */
 .app.wide .screen:has(.freelance) > * { max-width: 1000px; }
