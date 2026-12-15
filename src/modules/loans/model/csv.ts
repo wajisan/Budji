@@ -1,3 +1,4 @@
+import { saveFile } from '../../../shared/lib/saveFile'
 import type { ScheduleRow } from './types'
 import { fmtShortMonth } from './yearMonth'
 
@@ -8,11 +9,7 @@ export function scheduleToCsv(rows: readonly ScheduleRow[]): string {
   return '﻿' + [header, ...lines].map((line) => line.join(';')).join('\n')
 }
 
-export function downloadScheduleCsv(rows: readonly ScheduleRow[], loanName: string): void {
-  const url = URL.createObjectURL(new Blob([scheduleToCsv(rows)], { type: 'text/csv;charset=utf-8' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `echeancier-${loanName.trim() || 'credit'}.csv`
-  link.click()
-  URL.revokeObjectURL(url)
+/** Message d'erreur, ou rien si le fichier est enregistré. */
+export function downloadScheduleCsv(rows: readonly ScheduleRow[], loanName: string): string | undefined {
+  return saveFile(`echeancier-${loanName.trim() || 'credit'}.csv`, 'text/csv', scheduleToCsv(rows))
 }

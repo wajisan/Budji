@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { saveFile } from '../../../shared/lib/saveFile'
 import { Sheet } from '../../../shared/ui/Sheet'
 import { craStore, type MonthView } from '../../cra'
 import { loansStore } from '../../loans'
@@ -14,6 +15,8 @@ export function ExportSheet({ view, onClose }: { view: MonthView; onClose: () =>
   const roots = childrenOf(stored, undefined)
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set(roots.map((root) => root.id)))
 
+  const [error, setError] = useState('')
+
   const toggle = (id: string) =>
     setPicked((current) => {
       const next = new Set(current)
@@ -23,13 +26,9 @@ export function ExportSheet({ view, onClose }: { view: MonthView; onClose: () =>
   const download = () => {
     const ids = roots.filter((root) => picked.has(root.id)).map((root) => root.id)
     const file = buildExport(ids, { stored, resolved, loans: loansStore.get(), cra: craStore.get(), view })
-    const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `budji-${file.exporteLe.slice(0, 10)}.json`
-    link.click()
-    URL.revokeObjectURL(url)
-    onClose()
+    const problem = saveFile(`budji-${file.exporteLe.slice(0, 10)}.json`, 'application/json', JSON.stringify(file, null, 2))
+    if (problem) setError(problem)
+    else onClose()
   }
 
   return (
@@ -49,6 +48,7 @@ export function ExportSheet({ view, onClose }: { view: MonthView; onClose: () =>
           </label>
         ))}
       </fieldset>
+      {error && <p className="notice" role="alert">{error}</p>}
     </Sheet>
   )
 }
