@@ -12,6 +12,13 @@ export function isBusinessDay(key: DateKey): boolean {
   return !isWeekend(key) && !isHoliday(key)
 }
 
+/** Ce jour s'il est ouvré, sinon le premier jour ouvré qui suit. */
+export function nextBusinessDay(key: DateKey): DateKey {
+  const cursor = fromKey(key)
+  while (!isBusinessDay(toKey(cursor))) cursor.setDate(cursor.getDate() + 1)
+  return toKey(cursor)
+}
+
 export function businessDaysInMonth({ year, month }: MonthView): DateKey[] {
   const total = new Date(year, month + 1, 0).getDate()
   const days: DateKey[] = []
