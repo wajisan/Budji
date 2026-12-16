@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'r
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { fmtAmount, fmtSigned } from '../../../shared/lib/format'
 import { nextSort, sortBy, type Sort } from '../../../shared/lib/sort'
+import { useSwipeBack } from '../../../shared/lib/swipe'
 import { SortHeader } from '../../../shared/ui/SortHeader'
 import { useDesktop } from '../../../shared/lib/useMediaQuery'
 import { useConfirm } from '../../../shared/ui/ConfirmDialog'
@@ -78,6 +79,9 @@ export function ApercuScreen() {
   const lineDrop = useLineDrop()
   const folder = shown.find((n) => n.id === params.get('dossier')) ?? shown[0]
   const schedules = useSchedules(view, folder?.id)
+  // Sur mobile, balayer vers la droite remonte au dossier parent, comme la flèche.
+  const parent = folder?.parentId === undefined ? undefined : folderPath(entity, folder.parentId)
+  useSwipeBack(desktop ? undefined : parent)
   if (!folder) return null
 
   const data = overview(shown, folder.id)
@@ -168,7 +172,7 @@ export function ApercuScreen() {
   return (
     <Screen
       title={folder.name || 'Sans titre'}
-      back={root ? undefined : folderPath(entity, folder.parentId!)}
+      back={parent}
       lead={
         <>
           {root && !desktop && <Link to="/" aria-label="Changer d'entité"><Logo /></Link>}
