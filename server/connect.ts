@@ -7,6 +7,9 @@
  * 4. le serveur de wajiflow échange le code : `POST /api/mcp/token {code}` → `{token}` (jeton MCP) ;
  * 5. « Déconnecter » : `DELETE /api/mcp/token` avec `Authorization: Bearer <jeton>` le révoque.
  *
+ * `/connect` ne doit jamais être servi par un service worker : si l'app en a un, il laisse passer
+ * cette navigation jusqu'au serveur (comme `/api/`).
+ *
  * L'adresse de retour doit être sur une origine autorisée (`WAJIFLOW_ORIGINS`, défaut
  * https://wajiflow.wajitech.fr) et finir par `/api/connectors/<id>/callback`.
  */
