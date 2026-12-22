@@ -5,6 +5,8 @@ import { checkPassword, normalizeEmail, Sessions, temporaryPassword, toUser, Use
 import { HttpError, json, readCookie, readJson, sameOrigin } from './http'
 import { RateLimiter } from './rateLimit'
 import { Documents, isSyncKey, MAX_DOCUMENT } from './sync'
+import { createConnect, createTokenStore } from './connect'
+import { handleMcp } from './mcp'
 
 export type AppConfig = {
   db: Database
@@ -41,6 +43,24 @@ export function createApp(config: AppConfig) {
   const secure = config.secureCookie ?? true
   const cookieName = secure ? '__Host-budji_session' : 'budji_session'
   const headers = securityHeaders(distDir)
+  // MCP en lecture pour wajiflow : jeton donné par « Se connecter », lié au compte qui l'a autorisé.
+  const mcpTokens = createTokenStore(db, 'bj_')
+  const connect = createConnect({
+    label: 'Budji',
+    scope: 'lire ton budget, tes crédits et tes assurances (sans rien modifier)',
+    currentUser: (req) => {
+      const found = sessions.resolve(readCookie(req, cookieName), now())
+      return found && !found.user.mustChangePassword ? found.user.id : null
+    },
+    loginUrl: () => '/connexion',
+    issueToken: mcpTokens.issue,
+    revokeToken: mcpTokens.revoke,
+  })
+  /** Compte du jeton MCP, s'il est toujours actif (un compte désactivé ou supprimé ne lit plus rien). */
+  const mcpUser = (token: string) => {
+    const id = mcpTokens.verify(token)
+    return id && users.byId(id)?.status === 'active' ? id : null
+  }
 
   const sessionCookie = (token: string) =>
     `${cookieName}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${30 * 24 * 3600}${secure ? '; Secure' : ''}`
@@ -300,6 +320,10 @@ export function createApp(config: AppConfig) {
   return {
     async fetch(req: Request, ip: string): Promise<Response> {
       const url = new URL(req.url)
+      if (url.pathname === '/mcp') return handleMcp(db, mcpUser, req)
+      // Pages et échange de « Se connecter » : leur propre CSP (le formulaire renvoie vers wajiflow).
+      const connected = await connect(req)
+      if (connected) return connected
       const res = url.pathname.startsWith('/api/') ? await handleApi(req, url, ip) : handleStatic(url)
       for (const [name, value] of Object.entries(headers)) res.headers.set(name, value)
       return res
