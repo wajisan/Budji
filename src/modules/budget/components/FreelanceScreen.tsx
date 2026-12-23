@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { FolderOptions } from './FolderOptions'
 import { fmtCents, fmtSigned } from '../../../shared/lib/format'
+import { useDesktop } from '../../../shared/lib/useMediaQuery'
 import { useConfirm } from '../../../shared/ui/ConfirmDialog'
 import { Screen } from '../../../shared/ui/Screen'
 import { CraCalendar, MAIN_CALENDAR, monthLabel, useMonth, type MonthView } from '../../cra'
@@ -21,6 +22,7 @@ import '../budget.css'
  * Ouvert depuis une ligne de l'aperçu (`state.back`), la flèche y ramène.
  */
 export function FreelanceScreen() {
+  const desktop = useDesktop()
   const [view, setView] = useMonth()
   const notebooks = useEntityResolved(view)
   const [params, setParams] = useSearchParams()
@@ -43,7 +45,8 @@ export function FreelanceScreen() {
             <CraCalendar key={calendar} calendarId={calendar} view={view} onViewChange={setView} />
           </div>
           <div className="col" style={{ gap: 20, minWidth: 0 }}>
-            {lines.length > 0 && (
+            {/* Sur mobile, une seule ligne : le panneau dessous dit déjà tout. */}
+            {lines.length > (desktop ? 0 : 1) && (
               <div className="tjm-lines" role="list" aria-label="Lignes au TJM">
                 {lines.map((l) => (
                   <button
@@ -139,7 +142,7 @@ function NewIncome() {
       }}
     >
       <h2>Revenu freelance</h2>
-      <p className="muted">Indique ton TJM : le revenu du mois se calculera avec les jours cochés.</p>
+      <p className="muted">Indiquez votre TJM : le revenu du mois suit les jours travaillés du calendrier.</p>
       <label className="form-field">
         <span className="label">TJM (€)</span>
         <input className="text-in" inputMode="decimal" placeholder="0" value={rate} onChange={(e) => setRate(e.target.value)} />

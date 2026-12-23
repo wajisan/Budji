@@ -11,7 +11,7 @@ export function LoanPreview({ value }: { value: LoanFormValue }) {
   const insurance = monthlyInsurance(value)
   const day = paymentDay(value)
   if (rows.length === 0) {
-    return <aside className="panel" aria-label="Aperçu du crédit"><p className="muted">Remplis le montant, le taux, la durée et la première mensualité pour voir l'aperçu.</p></aside>
+    return <aside className="panel" aria-label="Aperçu du crédit"><p className="muted">Remplissez le montant, le taux, la durée et la première mensualité pour voir l'aperçu.</p></aside>
   }
   const insured = insurance * rows.length
 

@@ -15,7 +15,8 @@ export function LoanSummary({ loan, report }: { loan: Loan; report: LoanReport }
   return (
     <section className="col" style={{ gap: 20 }}>
       <div className="col" style={{ gap: 6 }}>
-        <div className="big"><b>{fmtCeil(owed)}</b><span>€ de capital restant dû</span></div>
+        <span className="label">Capital restant dû</span>
+        <div className="big"><b>{fmtCeil(owed)} €</b></div>
       </div>
       <div className="col" style={{ gap: 8 }}>
         <div className="progress" role="progressbar" aria-label="Capital remboursé" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(report.repaid * 100)}>
@@ -28,7 +29,7 @@ export function LoanSummary({ loan, report }: { loan: Loan; report: LoanReport }
       </div>
       <div className="loan-cards">
         <Card label="Mensualité" value={`${fmtCents(current.total + insurance)} €`} hint={day ? `prélevée le ${day}` : insurance > 0 ? 'assurance comprise' : 'hors assurance'} />
-        <Card label="Taux annuel" value={`${loan.taux} %`} hint="fixe" />
+        <Card label="Taux annuel" value={`${loan.taux.replace('.', ',')} %`} hint="fixe" />
         <Card label="Reste" value={fmtDuration(report.remainingMonths)} hint={`${report.remainingMonths} échéances sur ${rows.length}`} />
         <Card label="Intérêts restants" value={`${fmtCeil(report.remainingInterests)} €`} hint={`${fmtCeil(report.totalInterests)} € au total`} />
       </div>

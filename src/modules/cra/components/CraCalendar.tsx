@@ -12,7 +12,7 @@ export function CraCalendar({ calendarId, view, onViewChange }: Props) {
     <>
       <div className="col" style={{ gap: 6 }} aria-live="polite">
         <div className="big"><b>{cra.worked}</b><span>/ {cra.total} jours</span></div>
-        <span className="muted">Touche un jour pour le rayer (congé), encore une fois pour le rétablir.</span>
+        <span className="muted">Touchez un jour pour le rayer (congé) ou le rétablir.</span>
       </div>
       <Calendar
         view={view}

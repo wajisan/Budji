@@ -30,9 +30,10 @@
 .app.wide .screen:has(.apercu) > * { max-width: 1000px; }
 .apercu { display: flex; flex-direction: column; gap: 40px; }
 .remaining { font-size: clamp(40px, 12vw, 64px); font-weight: 700; letter-spacing: -0.04em; line-height: 1; white-space: nowrap; }
+.remaining .cents { font-size: 0.6em; letter-spacing: -0.02em; color: var(--ink-2); }
 .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
 .figure { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); }
-.figure b { font-size: clamp(20px, 5.5vw, 26px); letter-spacing: -0.02em; white-space: nowrap; }
+.figure b { font-size: clamp(20px, 5.5vw, 26px); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; white-space: nowrap; }
 
 .shares { display: flex; gap: 3px; height: 12px; border-radius: 6px; overflow: hidden; }
 .shares span { flex-basis: 0; min-width: 6px; }
@@ -90,14 +91,6 @@
 .chip { display: inline-block; max-width: 100%; padding: 2px 10px; border-radius: 999px; background: var(--fill); font-size: 12px; font-weight: 600; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
 .debit-table tfoot th, .debit-table tfoot td { border-bottom: 0; border-top: 1px solid var(--line); background: var(--fill-2); font-weight: 700; text-align: left; }
 .debit-table tfoot td { text-align: right; }
-.app:not(.wide) .debit-table th, .app:not(.wide) .debit-table td { padding: 10px 6px; font-size: 13px; }
-.app:not(.wide) .debit-table tr > :first-child { width: 58px; }
-.app:not(.wide) .debit-table tbody th { white-space: normal; }
-.app:not(.wide) .debit-table tbody .line-name { gap: 4px; }
-.app:not(.wide) .debit-table .nested-debit > th { padding-left: 26px; }
-.app:not(.wide) .debit-table tr > :nth-child(3):not(.num) { display: none; }
-.app:not(.wide) .debit-table tbody td:nth-child(3), .app:not(.wide) .debit-table tfoot .debit-folder { display: none; }
-.app:not(.wide) .debit-table tr > :nth-child(4), .app:not(.wide) .debit-table tr > :nth-child(5) { width: 24%; }
 
 /* Freelance & CRA. */
 .app.wide .screen:has(.freelance) > * { max-width: 1000px; }
@@ -164,19 +157,18 @@
 /* Changement d'ordre : un trait marque où la ligne arrivera. */
 .lines tr[data-drop='before'] > * { box-shadow: inset 0 2px 0 var(--ink); }
 .lines tr[data-drop='after'] > * { box-shadow: inset 0 -2px 0 var(--ink); }
-.line-name { display: inline-flex; max-width: 100%; align-items: center; gap: 8px; }
+.line-name { display: inline-flex; max-width: 100%; align-items: center; gap: 8px; vertical-align: middle; }
+/* Nom et étiquettes d'une ligne : seul le nom se raccourcit. */
+.line-text { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.line-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Second niveau d'une ligne, propre au mobile. */
+.line-sub { display: none; font-size: 12px; font-weight: 500; color: var(--ink-2); }
 .folder-head { flex-wrap: wrap; }
 .folder-head .label { flex: 1 1 auto; }
 .title-link { padding: 0; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .folder-link { text-decoration: none; text-underline-offset: 3px; }
 .folder-link:hover, .folder-link:focus-visible { text-decoration: underline; }
 .lines .tag { font-weight: 600; color: var(--ink-2); }
-@media (max-width: 640px) {
-  .lines .opt { display: none; }
-  .lines tr > :first-child { width: auto; }
-  .lines:not(.debit-table) thead th.num { width: 110px; }
-  .quick-add .amount { flex: 1 1 90px; }
-}
 
 /* Couleur d'une entité. */
 .swatches { margin: 0; padding: 0; border: 0; }
@@ -240,3 +232,74 @@
 .peer-tag:hover { box-shadow: inset 0 0 0 1px var(--ink); }
 .debit-table a.chip:hover { background: var(--line-strong); color: var(--ink); }
 .debit-table thead th:nth-child(4) .sort-btn { justify-content: flex-end; }
+
+/* Mobile : une liste à deux colonnes (nom, montant), le détail sous le nom ; actions juste au-dessus de la liste. */
+.app:not(.wide) .apercu { gap: 24px; }
+.app:not(.wide) .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); }
+/* La taille du montant suit la largeur de sa case : il ne peut pas en sortir. */
+.app:not(.wide) .figure { container-type: inline-size; padding: 14px 16px; border-radius: 0; box-shadow: none; }
+.app:not(.wide) .figure + .figure { border-left: 1px solid var(--line); }
+.app:not(.wide) .figure b { font-size: clamp(14px, 14cqi, 24px); }
+.app:not(.wide) .figure .small { font-size: 12px; }
+.app:not(.wide) .figure.figure-next { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; border-left: 0; border-top: 1px solid var(--line); }
+.app:not(.wide) .figure-next b { grid-area: 1 / 2 / 3 / 3; font-size: 16px; }
+.app:not(.wide) .figure-next .small { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.list-head { display: flex; align-items: center; gap: 10px; }
+.list-head h2 { flex: 1 1 auto; margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+.app:not(.wide) .list-head .badge, .app:not(.wide) .gauge-head .badge { position: relative; height: 32px; min-width: 36px; padding: 0 14px; border-radius: 16px; font-size: 13px; }
+.app:not(.wide) .list-head .add-btn { position: relative; width: 36px; height: 36px; border-radius: 18px; }
+/* Zone tactile de 44 px, sans grossir le bouton. */
+.app:not(.wide) .list-head .badge::after, .app:not(.wide) .gauge-head .badge::after, .app:not(.wide) .list-head .add-btn::after { content: ''; position: absolute; inset: -6px -4px; }
+
+.app:not(.wide) .lines .opt { display: none; }
+.app:not(.wide) .lines { border-radius: 16px; font-size: 15px; }
+/* La colonne des montants prend la largeur du plus long, le nom prend le reste et passe à la ligne. */
+.app:not(.wide) .lines { table-layout: auto; }
+.app:not(.wide) .lines tr > * { width: auto; }
+.app:not(.wide) .lines tr > th:not(.num) { width: 100%; max-width: 0; }
+.app:not(.wide) .sort-mark { display: none; }
+.app:not(.wide) th[aria-sort] .sort-mark { display: inline; }
+.app:not(.wide) .lines th, .app:not(.wide) .lines td { padding: 8px 14px; }
+.app:not(.wide) .lines tbody tr:not(.quick-row) > * { height: 52px; }
+.app:not(.wide) .lines .quick-row > td { padding: 0; }
+.app:not(.wide) .lines .line-text { flex-wrap: wrap; gap: 2px 8px; }
+.app:not(.wide) .lines .line-label { white-space: normal; overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 12; }
+.app:not(.wide) .lines .folder-link { white-space: normal; overflow-wrap: anywhere; }
+.app:not(.wide) .lines .line-sub { display: block; }
+.app:not(.wide) .lines .line-text > .line-label { flex: 1 0 100%; }
+.app:not(.wide) .lines .nested > th { padding-left: 28px; }
+.app:not(.wide) .lines:not([data-managing]) .group-row > th { padding-left: 10px; }
+.app:not(.wide) .lines .group-row > * { font-weight: 600; }
+.lines .add-row > td { text-align: left; }
+.add-row button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 0; background: transparent; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.app:not(.wide) .quick-add .text-in { height: 44px; font-size: 16px; }
+.app:not(.wide) .quick-add .label-in { flex-basis: 50%; }
+.app:not(.wide) .quick-add .amount { flex: 1 1 90px; }
+.app:not(.wide) .quick-add .btn-add { height: 44px; border-radius: 14px; }
+
+/* « Gérer » : compte et suppression, puis le jour ; la barre reste visible en faisant défiler la liste. */
+.app:not(.wide) .manage-bar { position: sticky; top: 0; z-index: 2; padding: 12px; border-radius: 16px; box-shadow: 0 0 0 1px var(--line); }
+.app:not(.wide) .manage-bar > .small { flex: 1 1 0; }
+.app:not(.wide) .manage-day { order: 1; flex: 1 0 100%; }
+.app:not(.wide) .manage-day .text-in { flex: 1 1 auto; width: 0; }
+.app:not(.wide) .manage-bar .text-in, .app:not(.wide) .manage-bar .btn-add, .app:not(.wide) .manage-bar .link-btn { height: 40px; }
+.app:not(.wide) .pick { width: 20px; height: 20px; }
+
+/* Prélèvements : jour, libellé et son dossier, montant et ce qu'il reste. */
+.app:not(.wide) .debits { gap: 24px; }
+.app:not(.wide) .debit-table thead tr > :first-child { width: auto; max-width: none; }
+.app:not(.wide) .debit-table tr > :first-child { padding-right: 0; }
+.app:not(.wide) .debit-table thead tr > :nth-child(4) { width: auto; max-width: none; }
+.app:not(.wide) .debit-table tbody tr > :nth-child(3), .app:not(.wide) .debit-table thead tr > :nth-child(3), .app:not(.wide) .debit-table .debit-folder { display: none; }
+.app:not(.wide) .debit-table tbody tr > :nth-child(5), .app:not(.wide) .debit-table thead tr > :nth-child(5), .app:not(.wide) .debit-table tfoot tr > :nth-child(4) { display: none; }
+.app:not(.wide) .debit-table tbody td:first-child { font-size: 13px; }
+.app:not(.wide) .debit-table th, .app:not(.wide) .debit-table td { padding-inline: 12px; }
+.app:not(.wide) .debit-table tbody { font-size: 14px; }
+.app:not(.wide) .debit-table .nested-debit > th { padding-left: 38px; }
+
+/* Entités : tuiles plus basses. */
+.app:not(.wide) .entities { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.app:not(.wide) .entity { padding: 14px; height: 100%; }
+.app:not(.wide) .entity-avatar { width: 48px; height: 48px; font-size: 22px; }
+.app:not(.wide) .entity-edit { width: 36px; height: 36px; border-radius: 18px; box-shadow: none; background: transparent; }

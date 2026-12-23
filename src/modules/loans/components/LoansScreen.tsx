@@ -25,7 +25,7 @@ export function LoansScreen({ loans }: { loans: readonly Loan[] }) {
                 <span className="t">{loan.name}</span>
                 <span className="small">{loan.credit ? `${fmtAmount(Number(loan.credit))} €` : '—'} · {loan.mois || '—'} mois</span>
               </span>
-              <span className="v">{loan.taux ? `${loan.taux} %` : ''}</span>
+              <span className="v">{loan.taux ? `${loan.taux.replace('.', ',')} %` : ''}</span>
             </Link>
           ))}
         </div>

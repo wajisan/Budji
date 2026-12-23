@@ -49,7 +49,7 @@ export function NotebookSheet({ notebook, onClose, creating = false }: Props) {
 
   return (
     <Sheet
-      title={creating ? 'Nouvelle entité' : notebook.parentId === undefined ? 'Entité' : 'Dossier'}
+      title={creating ? 'Nouvelle entité' : notebook.parentId === undefined ? 'Modifier l’entité' : 'Modifier le dossier'}
       onClose={cancel}
       footer={
         <div className="col" style={{ gap: 12 }}>

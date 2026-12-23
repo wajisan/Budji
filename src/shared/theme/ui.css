@@ -2,7 +2,7 @@
 
 /* Cadre */
 .app { height: 100%; display: flex; flex-direction: column; max-width: 560px; margin: 0 auto; }
-.screen { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 56px 24px 104px; display: flex; flex-direction: column; gap: 28px; animation: fade-in 0.2s ease-out; }
+.screen { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: calc(12px + env(safe-area-inset-top)) var(--gutter) 40px; display: flex; flex-direction: column; gap: 24px; animation: fade-in 0.2s ease-out; }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .head-side { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .head-side .logo { margin-right: 6px; }
@@ -10,15 +10,23 @@
 
 .nav {
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
-  flex: 0 0 auto; height: var(--nav-h); padding: 6px 8px env(safe-area-inset-bottom);
+  flex: 0 0 auto; height: var(--nav-h); padding: 0 8px env(safe-area-inset-bottom);
   border-top: 1px solid var(--line); background: var(--bg);
 }
 .nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: 500; color: var(--ink-2); }
 .nav a[aria-current='page'] { color: var(--ink); font-weight: 600; }
+.nav-icon { display: flex; align-items: center; justify-content: center; width: 56px; height: 30px; border-radius: 15px; transition: background 0.2s; }
+.nav a[aria-current='page'] .nav-icon { background: var(--fill); }
+/* Dans une entité, l'en-tête est réservé à l'écran : le thème se change depuis « Entités ». */
+.app.in-entity .screen .theme-btn { display: none; }
+.app:not(.wide) h1 { font-size: 24px; }
+.app:not(.wide) .head { min-height: 44px; }
+/* Le dessin des icônes s'aligne sur la marge, pas leur zone tactile. */
+.app:not(.wide) .head-side:last-child, .app:not(.wide) .sheet .head > .icon-btn { margin-right: -11px; }
 
 /* Cadre large : barre latérale, contenu à sa droite. Les largeurs propres à un écran sont dans son module. */
 .app.wide { flex-direction: row; max-width: none; }
-.app.wide .screen { padding: 32px 48px 64px; }
+.app.wide .screen { padding: 32px 48px 64px; gap: 28px; }
 .app.wide .screen > * { width: 100%; max-width: 560px; }
 .app.wide .screen .theme-btn { display: none; }
 .app.wide .fab { right: 32px; bottom: 32px; }
@@ -82,7 +90,7 @@
 .link-btn { height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--fill); font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
 .link-btn.danger { color: var(--danger); }
 .text-btn { height: 44px; padding: 0; border: 0; background: transparent; font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
-.fab { position: fixed; right: max(24px, calc(50% - 280px + 24px)); bottom: calc(var(--nav-h) + 12px); width: 64px; height: 64px; border-radius: 32px; border: 0; background: var(--ink); color: var(--on-ink); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); }
+.fab { position: fixed; right: max(var(--gutter), calc(50% - 280px + var(--gutter))); bottom: calc(var(--nav-h) + 12px); width: 64px; height: 64px; border-radius: 32px; border: 0; background: var(--ink); color: var(--on-ink); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); }
 
 /* Contrôles segmentés et pastilles */
 .seg { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 4px; padding: 3px; border-radius: 12px; background: var(--fill); }
@@ -95,6 +103,8 @@
 .form { display: flex; flex-direction: column; gap: 16px; }
 .form-field { display: flex; flex-direction: column; gap: 6px; }
 .text-in { width: 100%; height: 52px; padding: 0 16px; border: 0; border-radius: 14px; background: var(--fill-2); font: 600 17px var(--font); color: var(--ink); outline: none; }
+/* Flèche dessinée ici : celle du navigateur colle au bord arrondi. */
+select.text-in { appearance: none; padding-right: 36px; background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(-45deg, transparent 50%, var(--ink-2) 50%); background-size: 5px 5px; background-position: right 19px center, right 14px center; background-repeat: no-repeat; text-overflow: ellipsis; }
 .text-in::placeholder { color: var(--placeholder); font-weight: 500; }
 .text-in:focus { box-shadow: inset 0 0 0 1.5px var(--ink); }
 
@@ -111,7 +121,7 @@
 
 /* Feuille plein écran et dialogue */
 .sheet-backdrop { position: fixed; inset: 0; z-index: 20; background: var(--bg); }
-.sheet { height: 100%; max-width: 560px; margin: 0 auto; padding: 56px 24px 24px; display: flex; flex-direction: column; gap: 20px; overflow-y: auto; animation: fade-in 0.18s ease-out; }
+.sheet { height: 100%; max-width: 560px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) var(--gutter) calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 20px; overflow-y: auto; animation: fade-in 0.18s ease-out; }
 .sheet-body { flex: 1 1 auto; display: flex; flex-direction: column; gap: 20px; }
 /* Panneau à droite : la page reste visible à gauche. */
 /* Les largeurs propres aux écrans (`.screen > *`) ne s'appliquent pas à la feuille. */

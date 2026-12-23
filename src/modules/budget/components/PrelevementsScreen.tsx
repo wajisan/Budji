@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { fmtAmount, fmtSigned } from '../../../shared/lib/format'
+import { fmtSigned } from '../../../shared/lib/format'
 import { nextSort, sortBy, type Sort } from '../../../shared/lib/sort'
 import { useConfirm } from '../../../shared/ui/ConfirmDialog'
 import { ChevronDown, ChevronRight, FolderIcon } from '../../../shared/ui/Icons'
@@ -109,14 +109,17 @@ export function PrelevementsScreen() {
                 onChange={() => toggle(key)}
               />
             )}
-            {billName(debit.line.bill)}
+            <span className="line-text">
+            <span className="line-label">{billName(debit.line.bill)}</span>
             {debit.line.bill.linked && <span className="tag">Crédit</span>}
             {debit.line.bill.transfer && <PeerTag bill={debit.line.bill} />}
             {debit.planned !== undefined && <span className="small opt">prévu le {debit.planned}</span>}
+            {!nested && <span className="line-sub">{[debit.line.folder.name || 'Sans titre', debit.planned !== undefined && `prévu le ${debit.planned}`].filter(Boolean).join(' · ')}</span>}
+            </span>
           </span>
         </th>
         <td>{!nested && <FolderChip entity={entity} debit={debit} />}</td>
-        <td className="num">{debit.amount > 0 ? '+' : ''}{fmtSigned(debit.amount)} €</td>
+        <td className="num">{debit.amount > 0 ? '+' : ''}{fmtSigned(debit.amount)} €{!nested && <Left after={debit.after} />}</td>
         <td className="num">{nested ? '' : afterText(debit.after)}</td>
       </Row>
     )
@@ -164,7 +167,7 @@ export function PrelevementsScreen() {
                   <ManageBar
                     count={pickedRefs.length}
                     lines={pickedRefs.length}
-                    hint="Coche des prélèvements"
+                    hint="Cochez des prélèvements"
                     onDay={(day) => {
                       setDay(pickedRefs, day)
                       setPicked(new Set())
@@ -176,7 +179,7 @@ export function PrelevementsScreen() {
                   <thead>
                     <tr>
                       <SortHeader label="Jour" column="day" sort={sort} onSort={onSort} />
-                      <th scope="col">
+                      <th scope="col" aria-sort={!managing && sort?.key === 'label' ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
                         {managing ? (
                           <label className="line-name">
                             <input type="checkbox" className="pick" checked={allPicked} onChange={() => setPicked(new Set(allPicked ? [] : lines.keys()))} />
@@ -206,12 +209,15 @@ export function PrelevementsScreen() {
                             <span className="line-name">
                               {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                               <span className="opt icon"><FolderIcon size={16} /></span>
-                              {groupName(group)}
-                              <span className="tag opt">{group.debits.length}</span>
+                              <span className="line-text">
+                                <span className="line-label">{groupName(group)}</span>
+                                <span className="tag opt">{group.debits.length}</span>
+                                <span className="line-sub">{group.debits.length} lignes</span>
+                              </span>
                             </span>
                           </th>
                           <td><FolderChip entity={entity} debit={first} /></td>
-                          <td className="num">{group.amount > 0 ? '+' : ''}{fmtSigned(group.amount)} €</td>
+                          <td className="num">{group.amount > 0 ? '+' : ''}{fmtSigned(group.amount)} €<Left after={group.after} /></td>
                           <td className="num">{afterText(group.after)}</td>
                         </Row>,
                         ...(isOpen ? group.debits.map((debit) => row(debit, true)) : []),
@@ -220,9 +226,9 @@ export function PrelevementsScreen() {
                   </tbody>
                   <tfoot>
                     <tr>
-                      <th scope="row" colSpan={2}>{whole ? 'Fin de mois' : 'À venir'}</th>
+                      <th scope="row" colSpan={2}>{whole ? 'Dépenses du mois' : 'Dépenses à venir'}</th>
                       <td className="debit-folder" />
-                      <td className="num">−{fmtAmount(expense)} €</td>
+                      <td className="num">{fmtSigned(-expense)} €<Left after={last} /></td>
                       <td className="num">{afterText(last)}</td>
                     </tr>
                   </tfoot>
@@ -243,6 +249,9 @@ export function PrelevementsScreen() {
 }
 
 const afterText = (after: number | undefined) => (after === undefined ? '—' : `${fmtSigned(after)} €`)
+
+/** Sur mobile, le reste passe sous le montant au lieu d'avoir sa colonne. */
+const Left = ({ after }: { after: number | undefined }) => (after === undefined ? null : <span className="line-sub">reste {fmtSigned(after)} €</span>)
 
 /** Ligne de tableau cliquable, au clavier aussi ; `expanded` pour un groupe qui se déplie. */
 function Row({ onActivate, nested, expanded, children }: { onActivate: () => void; nested?: boolean; expanded?: boolean; children: ReactNode }) {

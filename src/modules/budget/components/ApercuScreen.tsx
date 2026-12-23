@@ -10,8 +10,7 @@ import { ChevronDown, ChevronRight, FolderIcon, PencilIcon, PlusIcon } from '../
 import { Logo } from '../../../shared/ui/Logo'
 import { Screen } from '../../../shared/ui/Screen'
 import { Switch } from '../../../shared/ui/Switch'
-import { useMediaQuery } from '../../../shared/lib/useMediaQuery'
-import { fromKey, useMonth } from '../../cra'
+import { fromKey, monthLabel, useMonth } from '../../cra'
 import { addNotebook, removeItems, setDay, toggleCounted } from '../model/actions'
 import { automaticTotal, nextDebit, upcoming, type Debit } from '../model/debits'
 import type { LineRef } from '../model/lines'
@@ -74,7 +73,6 @@ export function ApercuScreen() {
   const [managed, setManaged] = useState<{ folder: string; picked: ReadonlySet<string> } | null>(null)
   const [sort, setSort] = useState<Sort<Column>>(null)
   const roots = childrenOf(notebooksStore.use(), undefined)
-  const narrow = useMediaQuery('(max-width: 640px)')
   const drop = useDropTarget()
   const lineDrop = useLineDrop()
   const folder = shown.find((n) => n.id === params.get('dossier')) ?? shown[0]
@@ -127,8 +125,8 @@ export function ApercuScreen() {
     removeItems(pickedLines, pickedFolders)
     setManaged({ folder: folder.id, picked: new Set() })
   }
-  // Colonnes affichées (dont celle du « + ») : une saisie ne doit pas en créer d'autres sur un écran étroit.
-  const columns = narrow ? 3 : 5
+  // Colonnes affichées (dont celle du « + ») : une saisie ne doit pas en créer d'autres sur un écran étroit, où le « + » est au-dessus du tableau.
+  const columns = desktop ? 5 : 2
   const quickAdd = (id: string, name: string) => (
     <tr className="quick-row" data-open={adding === id} onClick={(event) => event.stopPropagation()}>
       <td colSpan={columns}>
@@ -169,6 +167,13 @@ export function ApercuScreen() {
     </button>
   )
 
+  const editButton = (
+    <button type="button" className="icon-btn title-edit" aria-label="Modifier le dossier" onClick={() => setEditing({ id: folder.id, mode: 'folder' })}>
+      <PencilIcon size={desktop ? 18 : 20} />
+    </button>
+  )
+  const parentName = shown.find((n) => n.id === folder.parentId)?.name || 'Sans titre'
+
   return (
     <Screen
       title={folder.name || 'Sans titre'}
@@ -176,27 +181,33 @@ export function ApercuScreen() {
       lead={
         <>
           {root && !desktop && <Link to="/" aria-label="Changer d'entité"><Logo /></Link>}
-          <button type="button" className="icon-btn title-edit" aria-label="Modifier le dossier" onClick={() => setEditing({ id: folder.id, mode: 'folder' })}>
-            <PencilIcon size={18} />
-          </button>
+          {desktop && editButton}
         </>
       }
+      actions={desktop ? undefined : editButton}
     >
       <div className="apercu">
         {!root && (
           <div className="folder-head">
-            <Switch label="Compté" checked={folder.countMe} onChange={() => toggleCounted(folder.id)} />
+            <Switch label={`Compté dans ${parentName}`} checked={folder.countMe} onChange={() => toggleCounted(folder.id)} />
           </div>
         )}
 
-        <OverviewSummary data={data} automatic={automaticTotal(schedules.current)} next={<NextDebit debit={nextDebit(upcoming(schedules, view))} />} tools={manageButton} />
+        <OverviewSummary data={data} month={monthLabel(view).toLowerCase()} automatic={automaticTotal(schedules.current)} next={<NextDebit debit={nextDebit(upcoming(schedules, view))} />} tools={desktop && manageButton} />
 
         <div className="col" style={{ gap: 12 }}>
+          {!desktop && (
+            <div className="list-head">
+              <h2>Budget du mois</h2>
+              {manageButton}
+              {addButton(folder.id, folder.name, () => setAdding(adding === folder.id ? null : folder.id))}
+            </div>
+          )}
           {managing && (
             <ManageBar
               count={picked.size}
               lines={pickedLines.length}
-              hint="Coche des lignes ou des dossiers"
+              hint="Cochez des lignes ou des dossiers"
               onDay={(day) => {
                 setDay(pickedLines, day)
                 setManaged({ folder: folder.id, picked: new Set() })
@@ -207,7 +218,7 @@ export function ApercuScreen() {
           <table className="lines" data-managing={managing || undefined}>
             <thead>
               <tr>
-                <th scope="col" className="name-col">
+                <th scope="col" className="name-col" aria-sort={!managing && sort?.key === 'name' ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
                   {managing ? (
                     <label className="line-name">
                       <input
@@ -227,7 +238,7 @@ export function ApercuScreen() {
                 <th scope="col" className="opt">Détail</th>
                 <SortHeader label="Le" column="day" sort={sort} onSort={onSort} className="opt" />
                 <SortHeader label="Montant" column="amount" sort={sort} onSort={onSort} className="num" />
-                <th scope="col" className="add-cell">{addButton(folder.id, folder.name, () => setAdding(adding === folder.id ? null : folder.id))}</th>
+                <th scope="col" className="add-cell opt">{addButton(folder.id, folder.name, () => setAdding(adding === folder.id ? null : folder.id))}</th>
               </tr>
             </thead>
             <tbody>
@@ -256,7 +267,7 @@ export function ApercuScreen() {
                     onKeyDown={(event) => event.key === 'Enter' && event.target === event.currentTarget && onGroup()}
                     {...(managing ? undefined : dragFolder(id))}
                   >
-                    <th scope="row" colSpan={columns - 2}>
+                    <th scope="row" colSpan={desktop ? 3 : 1}>
                       <span className="line-name">
                         {groupSelect && <Check select={groupSelect} />}
                         <button
@@ -277,7 +288,7 @@ export function ApercuScreen() {
                       </span>
                     </th>
                     <td className="num">{fmtSigned(table.total)} €</td>
-                    <td className="add-cell">
+                    <td className="add-cell opt">
                       {addButton(id, name, () => {
                         if (!isOpen) toggle(id)
                         setAdding(adding === id ? null : id)
@@ -298,6 +309,23 @@ export function ApercuScreen() {
                         select={row.line ? select(lineKey(row.line), billName(row.line.bill)) : select(folderKey(row.folder.id), row.folder.name || 'Sans titre')}
                       />
                     ))}
+                  {isOpen && !desktop && !managing && (
+                    <tr className="add-row">
+                      <td colSpan={columns}>
+                        <button
+                          type="button"
+                          aria-expanded={adding === id}
+                          aria-label={`Ajouter une ligne dans ${name}`}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            setAdding(adding === id ? null : id)
+                          }}
+                        >
+                          <PlusIcon size={16} /> Ajouter une ligne
+                        </button>
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               )
             })}
@@ -357,7 +385,9 @@ function Row({ row, onOpen, nested, drop, lineDrop, entity, select }: RowProps) 
   // Un sous-sous-dossier ne s'ouvre que par son nom : sa ligne ne fait rien.
   const activate = select ? select.toggle : folder ? undefined : onOpen && (() => onOpen(row.line))
   const ref = row.line && { folder: row.line.folder.id, index: row.line.index }
-  let name: ReactNode = folder ? entity ? <FolderLink entity={entity} id={folder.id} name={folder.name || 'Sans titre'} /> : folder.name || 'Sans titre' : billName(row.line.bill)
+  let name: ReactNode = folder ? entity ? <FolderLink entity={entity} id={folder.id} name={folder.name || 'Sans titre'} /> : folder.name || 'Sans titre' : <span className="line-label">{billName(row.line.bill)}</span>
+  // Sur mobile, le détail et le jour (colonnes du cadre large) passent sous le nom.
+  const sub = [detail(row), row.line?.bill.day && `le ${row.line.bill.day}`].filter(Boolean).join(' · ')
   if (row.line?.bill.linked) name = <>{name}<span className="tag">Crédit</span></>
   if (row.line?.bill.transfer) name = <>{name}<PeerTag bill={row.line.bill} /></>
   return (
@@ -386,13 +416,16 @@ function Row({ row, onOpen, nested, drop, lineDrop, entity, select }: RowProps) 
         <span className="line-name">
           {select && <Check select={select} />}
           {folder && <FolderIcon size={16} />}
-          {name}
+          <span className="line-text">
+            {name}
+            {sub && <span className="line-sub">{sub}</span>}
+          </span>
         </span>
       </th>
       <td className="opt">{detail(row)}</td>
       <td className="opt">{row.line?.bill.day ? `${row.line.bill.day} du mois` : '—'}</td>
       <td className="num">{fmtSigned(folder ? row.total : row.line.amount)} €</td>
-      <td className="add-cell" />
+      <td className="add-cell opt" />
     </tr>
   )
 }
@@ -409,7 +442,7 @@ function NextDebit({ debit }: { debit: Debit | undefined }) {
   const entity = useEntityId()
   if (!debit?.date) return null
   return (
-    <Link to={`/e/${entity}/prelevements`} className="figure">
+    <Link to={`/e/${entity}/prelevements`} className="figure figure-next">
       <span className="label">Prochain prélèvement</span>
       <b>{`Le ${SHORT_DATE.format(fromKey(debit.date))}`}</b>
       <span className="small">{billName(debit.line.bill)} · {fmtAmount(-debit.amount)} €</span>

@@ -25,7 +25,7 @@ export function Layout({ bare = false }: { bare?: boolean }) {
   const calendar: Tab = { to: `${base}/cra`, label: 'Jours travaillés', icon: <CalendarIcon size={20} /> }
 
   return (
-    <div className={desktop ? 'app wide' : 'app'}>
+    <div className={desktop ? 'app wide' : 'app in-entity'}>
       {desktop && <Sidebar tabs={[HOME, apercu, prelevements, ...(daily ? [calendar] : [])]} title={root?.name || 'Sans titre'} background={entityBackground(color)} />}
       {/* Suspense local : la navigation reste affichée pendant le chargement d'un module. */}
       <Suspense fallback={<main className="screen" />}>
@@ -33,9 +33,9 @@ export function Layout({ bare = false }: { bare?: boolean }) {
       </Suspense>
       {!desktop && !bare && (
         <nav className="nav" aria-label="Sections">
-          {[{ ...apercu, label: 'Aperçu' }, ...(daily ? [calendar] : []), prelevements, HOME].map((tab: Tab) => (
+          {[{ ...apercu, label: 'Aperçu' }, ...(daily ? [{ ...calendar, label: 'Jours' }] : []), prelevements, HOME].map((tab: Tab) => (
             <NavLink key={tab.to} to={tab.to} end={tab.end}>
-              {tab.icon}
+              <span className="nav-icon">{tab.icon}</span>
               {tab.label}
             </NavLink>
           ))}

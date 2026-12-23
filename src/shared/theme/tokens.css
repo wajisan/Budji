@@ -26,7 +26,9 @@
   --entity-bleu: #cadcf2;
   --entity-violet: #ddd2f0;
   --entity-rose: #f2d0e2;
-  --nav-h: 84px;
+  --nav-h: calc(64px + env(safe-area-inset-bottom));
+  /* Marge latérale des écrans mobiles. */
+  --gutter: 20px;
   --font: 'Inter Variable', Inter, system-ui, sans-serif;
   color-scheme: light;
 }

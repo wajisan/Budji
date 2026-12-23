@@ -51,7 +51,7 @@ export function QuickAdd({ folder, name, open, onClose, onSpecial }: Props) {
             <option value="special">Spécial…</option>
           </select>
           <input ref={input} className="text-in label-in" aria-label="Libellé" placeholder="Libellé" value={label} onChange={(e) => setLabel(e.target.value)} />
-          <input className="text-in amount" inputMode="decimal" aria-label="Montant par mois en euros" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <input className="text-in amount" inputMode="decimal" aria-label="Montant par mois en euros" placeholder="0 €" value={amount} onChange={(e) => setAmount(e.target.value)} />
           <button type="submit" className="btn-add" disabled={isDraftEmpty(draft)}>Ajouter</button>
         </form>
       </div>
