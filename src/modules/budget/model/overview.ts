@@ -81,9 +81,10 @@ export function overview(all: readonly Notebook[], folderId?: string): Overview 
 /** Parts de la jauge « Charges » : les plus gros tableaux comptés, le reste réuni dans « Autres ». */
 export function expenseShares(tables: readonly OverviewTable[], max = 4): { name: string; total: number; percent: number }[] {
   const spent = tables
-    .filter((table, index) => index === 0 || table.folder.countMe)
-    .filter((table) => table.expense > 0)
-    .map((table) => ({ name: table.folder.name || 'Sans titre', total: table.expense }))
+    // Le premier tableau est celui des lignes du dossier ouvert : son nom, déjà en titre, n'aiderait pas ici.
+    .map((table, index) => ({ name: index === 0 ? 'Hors dossier' : table.folder.name || 'Sans titre', total: table.expense, counted: index === 0 || table.folder.countMe }))
+    .filter(({ counted, total }) => counted && total > 0)
+    .map(({ name, total }) => ({ name, total }))
     .sort((a, b) => b.total - a.total)
   const shown = spent.length > max ? spent.slice(0, max - 1) : spent
   const rest = spent.slice(shown.length)

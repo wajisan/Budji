@@ -59,7 +59,7 @@ export function EntityPicker({ actions }: { actions?: ReactNode } = {}) {
                 {(root.name.trim()[0] ?? '?').toUpperCase()}
               </span>
               <span className="entity-name">{root.name || 'Sans titre'}</span>
-              <span className="entity-total num">{fmtSigned(totalOf(root.id))} €</span>
+              <span className="entity-total num">{fmtSigned(totalOf(root.id))} € / mois</span>
             </Link>
             <button type="button" className="entity-edit" aria-label={`Modifier ${root.name || 'l’entité'}`} onClick={() => setEditing({ id: root.id })}>
               <PencilIcon size={14} />

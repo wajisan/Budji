@@ -4,6 +4,8 @@ import { expenseShares, type Overview } from '../model/overview'
 
 type Props = {
   data: Overview
+  /** Mois affiché, « décembre 2026 » : celui du calendrier. */
+  month: string
   automatic?: number
   next?: ReactNode
   /** Au bout de la ligne de la jauge « Charges » (bouton « Gérer »). */
@@ -11,15 +13,16 @@ type Props = {
 }
 
 /** Haut de l'aperçu : bénéfice, revenus, dépenses et répartition des charges par tableau, en % ou en euros. */
-export function OverviewSummary({ data, automatic = 0, next, tools }: Props) {
+export function OverviewSummary({ data, month, automatic = 0, next, tools }: Props) {
   const shares = expenseShares(data.tables)
   const [euros, setEuros] = useState(false)
+  const [whole, cents] = fmtSigned(data.benefit).split(',')
   const gauge = shares.length > 1
   return (
     <>
       <div className="col" style={{ gap: 6 }}>
-        <span className="label">Bénéfice</span>
-        <b className="remaining num">{fmtSigned(data.benefit)} €</b>
+        <span className="label">Bénéfice · {month}</span>
+        <b className="remaining num">{whole}{cents && <span className="cents">,{cents}</span>} €</b>
       </div>
 
       <div className="figures">
@@ -53,7 +56,7 @@ export function OverviewSummary({ data, automatic = 0, next, tools }: Props) {
             {shares.map((share, index) => (
               <li key={index}>
                 <span data-shade={index} />
-                {share.name} <span className="num">{euros ? `${fmtAmount(share.total)} €` : `${share.percent} %`}</span>
+                {share.name} <span className="num">{euros ? `${fmtAmount(share.total)} €` : share.percent === 0 ? '< 1 %' : `${share.percent} %`}</span>
               </li>
             ))}
           </ul>

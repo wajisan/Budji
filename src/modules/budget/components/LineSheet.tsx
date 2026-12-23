@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router'
 import { MAIN_CALENDAR } from '../../cra'
 import { DAY_ERROR, isDayValid } from '../../../shared/lib/day'
 import { ChevronRight } from '../../../shared/ui/Icons'
+import { Segmented } from '../../../shared/ui/Segmented'
 import { Sheet } from '../../../shared/ui/Sheet'
 import { removeLine, saveLine } from '../model/actions'
 import { isDraftEmpty, toDraft } from '../model/bills'
@@ -65,7 +66,7 @@ export function LineSheet({ notebook, index, add = 'expense', transfer = false, 
       : bill && draft.type === 'loan' && draft.loan && loanName
         ? { to: `/e/${entity}/credits/${draft.loan}`, label: `Détail du crédit ${loanName}` }
         : undefined
-  const title = draft.type === 'day' ? 'Revenu au TJM' : draft.type === 'loan' ? 'Crédit' : draft.peer ? 'Virement' : bill ? 'Ligne' : 'Nouvelle ligne'
+  const title = draft.type === 'day' ? 'Revenu au TJM' : draft.type === 'loan' ? 'Crédit' : draft.peer ? 'Virement' : bill ? 'Modifier la ligne' : 'Nouvelle ligne'
 
   return (
     <Sheet
@@ -87,13 +88,12 @@ export function LineSheet({ notebook, index, add = 'expense', transfer = false, 
           </Link>
         )}
         {plain && (
-          <label className="form-field">
-            <span className="label">Type</span>
-            <select className="text-in" value={draft.type} onChange={(e) => change({ type: e.target.value as LineType })}>
-              <option value="expense">Dépense</option>
-              <option value="income">Revenu</option>
-            </select>
-          </label>
+          <Segmented
+            label="Type"
+            value={draft.type}
+            options={[{ value: 'expense', label: 'Dépense' }, { value: 'income', label: 'Revenu' }]}
+            onChange={(type) => change({ type })}
+          />
         )}
         {draft.type === 'loan' && (
           <label className="form-field">
