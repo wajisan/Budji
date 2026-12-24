@@ -37,7 +37,7 @@ bun run build   # vérification des types et build de production
 Une coque WebView en Java, sans dépendance (`android/`), qui ouvre https://budji.wajitech.fr : un changement du site ne demande aucun rebuild. L'APK se télécharge depuis l'onglet Compte (`/api/apk`) et figure dans Hub, le store perso.
 
 ```bash
-bun scripts/build-android-apk.ts   # poste de dev seulement ; incrémenter versionCode dans android/version.properties avant
+bun scripts/build-android-apk.ts   # poste de dev (sur le VPS : wajitech-apk budji) ; incrémenter versionCode dans android/version.properties avant
 ```
 
 Le script écrit `android/budji.apk` et `android/apk.json`, à commiter tous les deux. La clé de signature est dans `~/.config/budji/android/` (copie sur le VPS dans `/root/secrets/budji-android/`) : ne jamais la régénérer, une autre clé empêche la mise à jour par-dessus l'app installée.

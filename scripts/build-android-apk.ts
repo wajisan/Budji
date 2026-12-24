@@ -1,5 +1,5 @@
 /**
- * Build de l'APK (coque WebView en Java, dossier android/) sur le poste de dev, jamais sur le VPS.
+ * Build de l'APK (coque WebView en Java, dossier android/) sur le poste de dev ou sur le VPS (`wajitech-apk budji`).
  *
  *   bun scripts/build-android-apk.ts
  *
