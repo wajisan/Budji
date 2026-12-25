@@ -12,6 +12,8 @@ export type User = {
   mustChangePassword: boolean
   createdAt: number
   approvedAt: number | null
+  /** Dernière activité connue ; survit à la déconnexion. */
+  lastSeenAt: number | null
 }
 
 type UserRow = {
@@ -23,6 +25,7 @@ type UserRow = {
   must_change_password: number
   created_at: number
   approved_at: number | null
+  last_seen_at: number | null
 }
 
 export const SESSION_TTL = 30 * 24 * 3600 * 1000
@@ -40,6 +43,7 @@ export function toUser(row: UserRow): User {
     mustChangePassword: row.must_change_password === 1,
     createdAt: row.created_at,
     approvedAt: row.approved_at,
+    lastSeenAt: row.last_seen_at,
   }
 }
 
@@ -91,14 +95,11 @@ export class Users {
     return this.db.query<UserRow, [string]>('SELECT * FROM users WHERE id = ?').get(id)
   }
 
-  list(): (User & { lastSeen: number | null })[] {
+  list(): User[] {
     return this.db
-      .query<UserRow & { last_seen: number | null }, []>(
-        `SELECT u.*, (SELECT MAX(last_seen) FROM sessions s WHERE s.user_id = u.id) AS last_seen
-         FROM users u ORDER BY CASE u.status WHEN 'pending' THEN 0 ELSE 1 END, u.created_at DESC`,
-      )
+      .query<UserRow, []>("SELECT * FROM users ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, created_at DESC")
       .all()
-      .map((row) => ({ ...toUser(row), lastSeen: row.last_seen }))
+      .map(toUser)
   }
 
   pendingCount(): number {
@@ -152,7 +153,12 @@ export class Sessions {
     this.db
       .query('INSERT INTO sessions (token_hash, user_id, created_at, last_seen, expires_at, user_agent) VALUES (?, ?, ?, ?, ?, ?)')
       .run(sha256(token), userId, now, now, now + SESSION_TTL, userAgent.slice(0, 300))
+    this.seen(userId, now)
     return token
+  }
+
+  private seen(userId: string, now: number): void {
+    this.db.query('UPDATE users SET last_seen_at = ? WHERE id = ?').run(now, userId)
   }
 
   /** Session valide → son utilisateur (prolonge la session à l'usage). */
@@ -171,6 +177,7 @@ export class Sessions {
     }
     if (now - row.last_seen > TOUCH_EVERY) {
       this.db.query('UPDATE sessions SET last_seen = ?, expires_at = ? WHERE token_hash = ?').run(now, now + SESSION_TTL, tokenHash)
+      this.seen(row.id, now)
     }
     return { user: toUser(row), tokenHash }
   }

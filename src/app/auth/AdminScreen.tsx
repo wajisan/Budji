@@ -14,7 +14,7 @@ type AdminUser = {
   status: 'pending' | 'active' | 'rejected' | 'disabled'
   createdAt: number
   approvedAt: number | null
-  lastSeen: number | null
+  lastSeenAt: number | null
 }
 
 const STATUS: Record<AdminUser['status'], string> = { pending: 'En attente', active: 'Actif', rejected: 'Refusé', disabled: 'Désactivé' }
@@ -96,7 +96,7 @@ export function AdminScreen() {
             <div key={u.id} className="user-row">
               <span className="stack">
                 <span className="t">{u.email}{u.role === 'admin' ? ' · admin' : ''}</span>
-                <span className="small">{STATUS[u.status]} · dernière activité {fmtDate(u.lastSeen)}</span>
+                <span className="small">{STATUS[u.status]} · dernière activité {fmtDate(u.lastSeenAt)}</span>
               </span>
               {u.id !== auth.user?.id && (
                 <div className="user-actions">

@@ -6,6 +6,7 @@ import { HttpError, json, readCookie, readJson, sameOrigin } from './http'
 import { RateLimiter } from './rateLimit'
 import { Documents, isSyncKey, MAX_DOCUMENT } from './sync'
 import { createConnect, createTokenStore } from './connect'
+import { createDoorman } from './doorman'
 import { handleMcp } from './mcp'
 
 export type AppConfig = {
@@ -18,6 +19,8 @@ export type AppConfig = {
   apkDir?: string
   /** Cookie `Secure` (HTTPS). Faux seulement en dev sur http://localhost. */
   secureCookie?: boolean
+  /** Jeton de l'API de comptes `/api/doorman/` ; absent : 404. */
+  doormanToken?: string
   now?: () => number
 }
 
@@ -61,6 +64,15 @@ export function createApp(config: AppConfig) {
     const id = mcpTokens.verify(token)
     return id && users.byId(id)?.status === 'active' ? id : null
   }
+
+  const doorman = createDoorman({
+    token: config.doormanToken,
+    list: () => users.list(),
+    get: (id) => users.byId(id),
+    setStatus: (id, status) => users.setStatus(id, status, now()),
+    closeSessions: (id) => sessions.revokeAll(id),
+    attempts: { count: (scope, windowMs) => limiter.count(scope, windowMs, now()), hit: (scope) => limiter.hit(scope, now()) },
+  })
 
   const sessionCookie = (token: string) =>
     `${cookieName}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${30 * 24 * 3600}${secure ? '; Secure' : ''}`
@@ -324,7 +336,8 @@ export function createApp(config: AppConfig) {
       // Pages et échange de « Se connecter » : leur propre CSP (le formulaire renvoie vers wajiflow).
       const connected = await connect(req)
       if (connected) return connected
-      const res = url.pathname.startsWith('/api/') ? await handleApi(req, url, ip) : handleStatic(url)
+      // Avant le contrôle d'origine : appel de serveur à serveur, protégé par son jeton.
+      const res = doorman(req, ip) ?? (url.pathname.startsWith('/api/') ? await handleApi(req, url, ip) : handleStatic(url))
       for (const [name, value] of Object.entries(headers)) res.headers.set(name, value)
       return res
     },

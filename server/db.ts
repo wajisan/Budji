@@ -26,6 +26,13 @@ export function migrate(db: Database): void {
     user_agent TEXT NOT NULL DEFAULT ''
   )`)
   db.run('CREATE INDEX IF NOT EXISTS sessions_user ON sessions (user_id)')
+  // Dernière activité, gardée après la déconnexion ; reprise des sessions ouvertes le jour où la colonne arrive.
+  if (!db.query<{ name: string }, []>('PRAGMA table_info(users)').all().some((c) => c.name === 'last_seen_at')) {
+    db.transaction(() => {
+      db.run('ALTER TABLE users ADD COLUMN last_seen_at INTEGER')
+      db.run('UPDATE users SET last_seen_at = (SELECT MAX(last_seen) FROM sessions WHERE user_id = users.id)')
+    })()
+  }
   // Un document JSON par store du navigateur ; `rev` croît à chaque écriture (contrôle des conflits).
   db.run(`CREATE TABLE IF NOT EXISTS documents (
     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

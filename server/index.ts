@@ -6,7 +6,8 @@ import { clientIp } from './http'
 /**
  * Serveur de Budji : l'API (`/api`) et, en production, le front construit (`dist/`).
  * Variables : API_PORT (8080), DATA_DIR (./data), DIST_DIR (./dist, vide en dev), APP_ORIGIN (origines admises,
- * séparées par des virgules), APK_DIR (./android), COOKIE_SECURE (« false » en dev http), TRUST_PROXY (« true » derrière Traefik).
+ * séparées par des virgules), APK_DIR (./android), COOKIE_SECURE (« false » en dev http), TRUST_PROXY (« true » derrière Traefik),
+ * DOORMAN_TOKEN (32 caractères au moins ; absent : l'API de comptes `/api/doorman/` répond 404).
  */
 const env = process.env
 const dataDir = resolve(env.DATA_DIR ?? './data')
@@ -19,6 +20,7 @@ const app = createApp({
   apkDir: resolve(env.APK_DIR ?? './android'),
   allowedOrigins: (env.APP_ORIGIN ?? '').split(',').map((s) => s.trim()).filter(Boolean),
   secureCookie: env.COOKIE_SECURE !== 'false',
+  doormanToken: env.DOORMAN_TOKEN,
 })
 
 const server = Bun.serve({
