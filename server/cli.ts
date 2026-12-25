@@ -6,6 +6,7 @@ import { HttpError } from './http'
 /**
  * Administration en ligne de commande, dans le conteneur :
  *   bun server/cli.ts admin <email>     crée le super-admin, ou réinitialise son mot de passe (demandé au clavier)
+ *   bun server/cli.ts approve <email>   accepte une demande de compte (secours, si Doorman est arrêté)
  *   bun server/cli.ts users             liste les comptes
  * Le super-admin n'est jamais créé par l'inscription publique : quelqu'un pourrait réserver l'adresse avant lui.
  */
@@ -64,10 +65,15 @@ try {
       await users.create(email, password, 'admin', 'active')
       console.log(`${email} : super-admin créé.`)
     }
+  } else if (command === 'approve' && arg) {
+    const user = users.byEmail(normalizeEmail(arg))
+    if (user?.status !== 'pending') throw new Error('Aucune demande en attente à cette adresse.')
+    users.setStatus(user.id, 'active')
+    console.log(`${user.email} : accepté.`)
   } else if (command === 'users') {
     for (const u of users.list()) console.log(`${u.status.padEnd(9)} ${u.role.padEnd(6)} ${u.email}`)
   } else {
-    console.log('Usage : bun server/cli.ts admin <email> | users')
+    console.log('Usage : bun server/cli.ts admin <email> | approve <email> | users')
     process.exit(1)
   }
   process.exit(0)

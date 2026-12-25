@@ -73,12 +73,19 @@ Toute autre route sert le front (`dist/`), `index.html` pour les routes de l'app
 - **Entrées** : corps bornés (4 Ko pour l'auth, 1 Mo par document), validés à la main.
 - **Pas fait, volontairement** : envoi d'e-mails (il faudrait un SMTP), 2FA ou passkeys (ajoutables : TOTP, ou SimpleWebAuthn), chiffrement de bout en bout (le serveur doit pouvoir fusionner).
 
+### Doorman
+
+[Doorman](https://doorman.wajitech.fr) gère les comptes de toutes les apps de waji. Il appelle `/api/doorman/v1/users` (liste, accepter, refuser, désactiver, réactiver, mot de passe temporaire) avec `Authorization: Bearer <DOORMAN_TOKEN>`. Sans cette variable, ces routes répondent 404. Budji ne connaît pas Doorman : s'il est arrêté, rien ne change ici.
+
+`server/doorman.ts` et `server/doorman.test.ts` sont les mêmes fichiers que dans bigbody : une modification se recopie. Contrat : `docs/api.md` du dépôt doorman.
+
 ### Super-admin
 
 Jamais créé par l'inscription publique (quelqu'un pourrait réserver l'adresse avant). Dans le conteneur :
 
 ```bash
 bun server/cli.ts admin dev@wajitech.fr   # crée l'admin, ou réinitialise son mot de passe ; saisie sans écho
+bun server/cli.ts approve ami@exemple.fr  # accepte une demande, si Doorman est arrêté
 bun server/cli.ts users                   # liste les comptes
 ```
 
