@@ -20,7 +20,7 @@ beforeEach(() => {
 const fetchApp = (path: string, init: RequestInit = {}) => app.fetch(new Request(`${ORIGIN}${path}`, { ...init, headers: { host: 'budji.test', ...(init.headers as Record<string, string>) } }), '1.2.3.4')
 
 async function connectedToken() {
-  await new Users(db).create('waji@example.fr', PASSWORD, 'admin', 'active')
+  await new Users(db).create('waji@example.fr', PASSWORD, 'user', 'active')
   const login = await fetchApp('/api/auth/login', { method: 'POST', body: JSON.stringify({ email: 'waji@example.fr', password: PASSWORD }), headers: { origin: ORIGIN, 'content-type': 'application/json' } })
   const cookie = login.headers.get('set-cookie')!.split(';')[0]!
   const userId = new Users(db).byEmail('waji@example.fr')!.id

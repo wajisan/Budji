@@ -30,12 +30,6 @@ async function call(method: string, path: string, body?: unknown, opts: { cookie
   return { status: res.status, body: (await res.json()) as Record<string, any>, cookie: setCookie?.split(';')[0] }
 }
 
-async function adminUser() {
-  await new Users(db).create('dev@wajitech.fr', PASSWORD, 'admin', 'active')
-  const login = await call('POST', '/api/auth/login', { email: 'dev@wajitech.fr', password: PASSWORD })
-  return login.cookie!
-}
-
 async function activeUser(email = 'ami@example.fr') {
   await call('POST', '/api/auth/signup', { email, password: PASSWORD })
   const id = new Users(db).byEmail(email)!.id
@@ -45,30 +39,22 @@ async function activeUser(email = 'ami@example.fr') {
 }
 
 describe('inscription et validation', () => {
-  test('une inscription reste en attente jusqu’à validation par l’admin', async () => {
-    const admin = await adminUser()
+  test('une inscription reste en attente jusqu’à son acceptation', async () => {
     expect((await call('POST', '/api/auth/signup', { email: 'Ami@Example.fr ', password: PASSWORD })).status).toBe(202)
     expect((await call('POST', '/api/auth/login', { email: 'ami@example.fr', password: PASSWORD })).body.error).toBe('pending')
-
-    const me = await call('GET', '/api/auth/me', undefined, { cookie: admin })
-    expect(me.body.pendingCount).toBe(1)
-    const list = await call('GET', '/api/admin/users', undefined, { cookie: admin })
-    const pending = list.body.users.find((u: any) => u.email === 'ami@example.fr')
-    expect(pending.status).toBe('pending')
-
-    expect((await call('POST', `/api/admin/users/${pending.id}/approve`, undefined, { cookie: admin })).status).toBe(200)
+    new Users(db).setStatus(new Users(db).byEmail('ami@example.fr')!.id, 'active')
     const login = await call('POST', '/api/auth/login', { email: 'ami@example.fr', password: PASSWORD })
     expect(login.status).toBe(200)
     expect(login.body.user.email).toBe('ami@example.fr')
   })
 
   test('même réponse qu’une adresse soit déjà prise ou non', async () => {
-    await adminUser()
-    const taken = await call('POST', '/api/auth/signup', { email: 'dev@wajitech.fr', password: 'autre mot de passe long' })
+    await activeUser()
+    const taken = await call('POST', '/api/auth/signup', { email: 'ami@example.fr', password: 'autre mot de passe long' })
     expect(taken.status).toBe(202)
     expect(taken.body).toEqual({ status: 'requested' })
     // le compte existant n'est pas touché
-    expect((await call('POST', '/api/auth/login', { email: 'dev@wajitech.fr', password: PASSWORD })).status).toBe(200)
+    expect((await call('POST', '/api/auth/login', { email: 'ami@example.fr', password: PASSWORD })).status).toBe(200)
   })
 
   test('mot de passe trop court et e-mail invalide refusés', async () => {
@@ -76,23 +62,14 @@ describe('inscription et validation', () => {
     expect((await call('POST', '/api/auth/signup', { email: 'pas-un-email', password: PASSWORD })).body.error).toBe('invalid_email')
   })
 
-  test('un utilisateur ordinaire n’a pas accès à l’administration', async () => {
-    const { cookie } = await activeUser()
-    expect((await call('GET', '/api/admin/users', undefined, { cookie })).status).toBe(403)
-  })
-
-  test('un compte refusé ou désactivé ne se connecte plus et perd ses sessions', async () => {
-    const admin = await adminUser()
-    const { id, cookie } = await activeUser()
-    await call('POST', `/api/admin/users/${id}/disable`, undefined, { cookie: admin })
-    expect((await call('GET', '/api/auth/me', undefined, { cookie })).status).toBe(401)
-    expect((await call('POST', '/api/auth/login', { email: 'ami@example.fr', password: PASSWORD })).body.error).toBe('disabled')
-  })
-
-  test('l’admin ne peut pas agir sur son propre compte', async () => {
-    const admin = await adminUser()
-    const id = new Users(db).byEmail('dev@wajitech.fr')!.id
-    expect((await call('POST', `/api/admin/users/${id}/disable`, undefined, { cookie: admin })).body.error).toBe('not_on_self')
+  test('un super-admin d’avant Doorman devient un compte ordinaire, avec ses données', async () => {
+    const { id } = await new Users(db).create('chef@example.fr', PASSWORD, 'admin', 'active')
+    db.query("INSERT INTO documents (user_id, key, data, rev, updated_at) VALUES (?, 'tables', '[]', 1, 1)").run(id)
+    migrate(db)
+    expect(new Users(db).byId(id)).toMatchObject({ role: 'user', status: 'active' })
+    expect(db.query('SELECT key FROM documents WHERE user_id = ?').all(id)).toHaveLength(1)
+    const { cookie } = await call('POST', '/api/auth/login', { email: 'chef@example.fr', password: PASSWORD })
+    expect((await call('GET', '/api/admin/users', undefined, { cookie })).status).toBe(404)
   })
 })
 
@@ -137,12 +114,10 @@ describe('sessions', () => {
     expect((await call('GET', '/api/auth/me', undefined, { cookie: other })).status).toBe(401)
   })
 
-  test('mot de passe temporaire donné par l’admin : à changer avant toute synchro', async () => {
-    const admin = await adminUser()
+  test('mot de passe temporaire : à changer avant toute synchro', async () => {
     const { id } = await activeUser()
-    const reset = await call('POST', `/api/admin/users/${id}/reset-password`, undefined, { cookie: admin })
-    const temp = reset.body.password as string
-    expect(temp).toHaveLength(20)
+    const temp = 'temporaire-de-test'
+    await new Users(db).setPassword(id, temp, true)
     const login = await call('POST', '/api/auth/login', { email: 'ami@example.fr', password: temp })
     expect(login.body.user.mustChangePassword).toBe(true)
     expect((await call('GET', '/api/sync', undefined, { cookie: login.cookie })).body.error).toBe('must_change_password')

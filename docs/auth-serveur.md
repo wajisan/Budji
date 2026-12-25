@@ -6,7 +6,7 @@ Comment Budji, une app 100 % navigateur à l'origine, a gagné des comptes et de
 
 - **Mode invité** : l'app marche comme avant, tout reste dans le navigateur, aucun appel au serveur.
 - **Compte** : e-mail + mot de passe. Les données sont sur le serveur et sur chaque appareil connecté, synchronisées ; l'app continue de marcher hors connexion.
-- **Inscription sur validation** : une inscription crée une demande ; le super-admin l'accepte ou la refuse dans l'app.
+- **Inscription sur validation** : une inscription crée une demande ; l'administrateur l'accepte ou la refuse dans [Doorman](https://doorman.wajitech.fr). L'app elle-même n'a ni écran ni route d'administration.
 - **Aucun tiers, aucune dépendance** côté serveur : Bun fournit HTTP (`Bun.serve`), SQLite (`bun:sqlite`) et argon2id (`Bun.password`). Le code d'auth tient en quelques centaines de lignes lisibles.
 
 ## Fichiers
@@ -17,23 +17,24 @@ Comment Budji, une app 100 % navigateur à l'origine, a gagné des comptes et de
 | `server/auth.ts` | Utilisateurs, mots de passe, sessions | oui, tel quel |
 | `server/rateLimit.ts` | Limitation des essais (fenêtre glissante en base) | oui, tel quel |
 | `server/http.ts` | JSON borné, cookie, contrôle d'origine (CSRF), IP derrière proxy | oui, tel quel |
-| `server/app.ts` | Routeur, routes auth/compte/admin/synchro, fichiers du front, en-têtes de sécurité | oui ; nom du cookie à changer |
+| `server/app.ts` | Routeur, routes auth/compte/synchro, fichiers du front, en-têtes de sécurité | oui ; nom du cookie à changer |
 | `server/sync.ts` | Documents par utilisateur avec révision | le principe ; les clés sont propres à Budji |
-| `server/cli.ts` | Création du super-admin, liste des comptes | oui |
+| `server/doorman.ts` | API de comptes pour Doorman, protégée par jeton | oui, tel quel |
+| `server/cli.ts` | Secours : créer un compte, accepter une demande, liste | oui |
 | `server/index.ts` | Démarrage, variables d'environnement | oui |
 | `server/app.test.ts` | Tests de bout en bout de l'API (`bun test`) | oui |
 | `src/shared/storage/space.ts` | Espace invité ou compte, préfixe des clés localStorage | oui |
 | `src/shared/auth/` | Appels à l'API, état de session | oui |
 | `src/shared/sync/` | Moteur de synchro, fusion à trois voies (`merge.ts`, testé) | oui |
-| `src/app/auth/` | Écrans : bienvenue, connexion, demande de compte, compte, administration, import invité | à adapter au style du projet |
+| `src/app/auth/` | Écrans : bienvenue, connexion, demande de compte, compte, import invité | à adapter au style du projet |
 
 ## Serveur
 
 ### Base
 
 ```
-users      id, email (unique, minuscules), password_hash (argon2id, format PHC), role ('admin'|'user'),
-           status ('pending'|'active'|'rejected'|'disabled'), must_change_password, created_at, approved_at
+users      id, email (unique, minuscules), password_hash (argon2id, format PHC), role (toujours 'user'),
+           status ('pending'|'active'|'rejected'|'disabled'), must_change_password, created_at, approved_at, last_seen_at
 sessions   token_hash (SHA-256 du jeton), user_id → users (ON DELETE CASCADE), created_at, last_seen, expires_at, user_agent
 documents  (user_id, key) → data JSON, rev, updated_at             -- propre à Budji
 attempts   scope ('login-ip:…', 'login-email:…', 'signup:…'), at   -- limitation de débit
@@ -46,16 +47,14 @@ Une seule base `budji.sqlite` (mode WAL) dans `DATA_DIR`. Supprimer un utilisate
 | Méthode | Route | Rôle |
 |---|---|---|
 | GET | `/api/health` | Sonde |
-| GET | `/api/auth/me` | Utilisateur de la session (+ `pendingCount` pour l'admin) ; 401 sinon |
+| GET | `/api/auth/me` | Utilisateur de la session ; 401 sinon |
 | POST | `/api/auth/signup` | `{email, password}` → 202 « demande envoyée », toujours la même réponse |
 | POST | `/api/auth/login` | `{email, password}` → cookie de session ; 403 `pending` / `disabled` |
 | POST | `/api/auth/logout` | Révoque la session, efface le cookie |
 | POST | `/api/account/password` | `{current, next}` ; ferme les autres sessions |
 | GET / DELETE | `/api/account/sessions[/:id]` | Mes appareils ; déconnexion à distance |
-| DELETE | `/api/account` | `{password}` ; supprime le compte (refusé à l'admin) |
-| GET | `/api/admin/users` | Liste (demandes en attente d'abord) |
-| POST | `/api/admin/users/:id/{approve,reject,enable,disable,reset-password}` | `reset-password` renvoie un mot de passe temporaire, affiché une fois |
-| DELETE | `/api/admin/users/:id` | Supprime un compte et ses données |
+| DELETE | `/api/account` | `{password}` ; supprime le compte et ses données |
+| GET, POST | `/api/doorman/v1/users…` | Pour Doorman seulement, voir plus bas |
 | GET | `/api/sync` | `{docs: {clé: {rev, data}}}` |
 | PUT | `/api/sync/:key` | `{baseRev, data}` → `{rev}`, ou 409 `{rev, data}` si `baseRev` n'est plus la révision du serveur |
 
@@ -69,7 +68,7 @@ Toute autre route sert le front (`dist/`), `index.html` pour les routes de l'app
 - **CSRF** : toute requête qui modifie doit porter un en-tête `Origin` égal à `APP_ORIGIN` (ou, sans cette variable, de même hôte que la requête) et un corps JSON. Avec `SameSite=Lax`, un autre site ne peut ni lire ni écrire.
 - **IP** : derrière Traefik (`TRUST_PROXY=true`), le dernier élément de `X-Forwarded-For`, le seul que le client ne peut pas falsifier.
 - **En-têtes** : CSP stricte (`default-src 'self'`, le script en ligne d'`index.html` autorisé par son empreinte, calculée au démarrage), `nosniff`, `frame-ancestors 'none'`, `Referrer-Policy: same-origin`. HSTS par Traefik.
-- **Isolation** : l'utilisateur vient toujours de la session, jamais du client. Les routes `/api/admin/*` vérifient le rôle côté serveur ; l'admin ne peut ni se désactiver ni se supprimer.
+- **Isolation** : l'utilisateur vient toujours de la session, jamais du client. Aucun compte n'a de droits sur les autres.
 - **Entrées** : corps bornés (4 Ko pour l'auth, 1 Mo par document), validés à la main.
 - **Pas fait, volontairement** : envoi d'e-mails (il faudrait un SMTP), 2FA ou passkeys (ajoutables : TOTP, ou SimpleWebAuthn), chiffrement de bout en bout (le serveur doit pouvoir fusionner).
 
@@ -79,17 +78,17 @@ Toute autre route sert le front (`dist/`), `index.html` pour les routes de l'app
 
 `server/doorman.ts` et `server/doorman.test.ts` sont les mêmes fichiers que dans bigbody : une modification se recopie. Contrat : `docs/api.md` du dépôt doorman.
 
-### Super-admin
+### Ligne de commande, en secours
 
-Jamais créé par l'inscription publique (quelqu'un pourrait réserver l'adresse avant). Dans le conteneur :
+Si Doorman est arrêté, dans le conteneur :
 
 ```bash
-bun server/cli.ts admin dev@wajitech.fr   # crée l'admin, ou réinitialise son mot de passe ; saisie sans écho
-bun server/cli.ts approve ami@exemple.fr  # accepte une demande, si Doorman est arrêté
+bun server/cli.ts approve ami@exemple.fr  # accepte une demande
+bun server/cli.ts compte ami@exemple.fr   # crée un compte actif, ou change son mot de passe et le réactive ; saisie sans écho
 bun server/cli.ts users                   # liste les comptes
 ```
 
-Mot de passe oublié d'un utilisateur : l'admin génère un mot de passe temporaire (Administration) ; l'utilisateur doit le changer à la connexion suivante, la synchro est bloquée d'ici là (403 `must_change_password`).
+Mot de passe oublié d'un utilisateur : Doorman génère un mot de passe temporaire ; l'utilisateur doit le changer à la connexion suivante, la synchro est bloquée d'ici là (403 `must_change_password`).
 
 ### Variables
 
@@ -100,6 +99,7 @@ Mot de passe oublié d'un utilisateur : l'admin génère un mot de passe tempora
 | `DIST_DIR` | `./dist` | Front construit ; vide en dev (Vite le sert) |
 | `APP_ORIGIN` | vide | Origines admises, séparées par des virgules (ex. `https://budji.wajitech.fr`) |
 | `COOKIE_SECURE` | `true` | `false` seulement en dev sur http://localhost |
+| `DOORMAN_TOKEN` | vide | Clé de l'API de comptes ; vide, elle répond 404 |
 | `TRUST_PROXY` | `false` | `true` derrière Traefik (l'image le met) |
 
 ## Navigateur
@@ -141,7 +141,7 @@ Hors connexion, l'app travaille sur la copie locale (« Hors ligne · modificati
 
 ```bash
 bun run dev                                          # Vite (PORT, 9012) + API (API_PORT, 9013) ; Vite relaie /api
-printf 'mot-de-passe-dev\nmot-de-passe-dev\n' | bun run admin admin moi@exemple.fr
+printf 'mot-de-passe-dev\nmot-de-passe-dev\n' | bun run comptes compte moi@exemple.fr
 bun run test                                         # vitest (front) puis bun test server
 ```
 
@@ -151,9 +151,9 @@ En dev le cookie n'a pas `Secure` (`COOKIE_SECURE=false`) et s'appelle `budji_se
 
 - Image : build du front avec Bun, puis `bun server/index.ts` en utilisateur `bun`, port 8080, volume `/data`, sonde `/api/health`.
 - Coolify : « Ports Exposes » 8080, volume persistant sur `/data`, variable `APP_ORIGIN=https://budji.wajitech.fr`.
-- Après le premier déploiement : `docker exec -it <conteneur> bun server/cli.ts admin dev@wajitech.fr`.
+- Comptes : relier l'app à Doorman (recette dans `docs/vps/deploiement.md` du dépôt infra).
 - Sauvegarde : `budji.sqlite` par l'API backup de SQLite, comme les autres apps (`scripts/backup.sh` du dépôt infra).
-- Mise en public : retirer la garde Tailscale **après** la création de l'admin et un essai.
+- Mise en public : retirer la garde Tailscale **après** un essai avec un compte accepté.
 
 ## Reprendre pour un autre projet
 

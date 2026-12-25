@@ -5,8 +5,7 @@
  * Choisi une fois au chargement : changer d'espace recharge la page (les stores sont des singletons).
  */
 
-export type Role = 'admin' | 'user'
-export type Space = { mode: 'guest' } | { mode: 'user'; id: string; email: string; role: Role }
+export type Space = { mode: 'guest' } | { mode: 'user'; id: string; email: string }
 
 const SPACE_KEY = 'budji:space'
 const USER_PREFIX = 'budji:u:'
@@ -20,7 +19,7 @@ function read(): Space | null {
     const r = raw as Record<string, unknown>
     if (r.mode === 'guest') return { mode: 'guest' }
     if (r.mode === 'user' && typeof r.id === 'string' && typeof r.email === 'string') {
-      return { mode: 'user', id: r.id, email: r.email, role: r.role === 'admin' ? 'admin' : 'user' }
+      return { mode: 'user', id: r.id, email: r.email }
     }
   } catch {
     // illisible : pas encore choisi
@@ -49,7 +48,7 @@ export function spaceKey(key: string): string {
   return user ? `${USER_PREFIX}${user.id}:${key}` : key
 }
 
-/** Met à jour l'espace sans recharger (même utilisateur : e-mail ou rôle changés). */
+/** Met à jour l'espace sans recharger (même utilisateur : e-mail changé). */
 export function saveSpace(space: Space | null): void {
   cached = space
   try {

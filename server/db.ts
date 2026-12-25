@@ -33,6 +33,8 @@ export function migrate(db: Database): void {
       db.run('UPDATE users SET last_seen_at = (SELECT MAX(last_seen) FROM sessions WHERE user_id = users.id)')
     })()
   }
+  // Un seul administrateur, celui de Doorman : les super-admins d'avant deviennent des comptes ordinaires, avec leurs données.
+  db.run("UPDATE users SET role = 'user' WHERE role = 'admin'")
   // Un document JSON par store du navigateur ; `rev` croît à chaque écriture (contrôle des conflits).
   db.run(`CREATE TABLE IF NOT EXISTS documents (
     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

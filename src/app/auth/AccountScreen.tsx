@@ -45,21 +45,17 @@ function GuestAccount() {
 function AccountHead() {
   const auth = useAuth()
   const sync = useSyncStatus()
-  const pending = auth.pendingCount ?? 0
   return (
     <section className="panel">
       <div className="stack">
         <h2>{auth.user?.email}</h2>
-        <span className="small">{auth.user?.role === 'admin' ? 'Administrateur · ' : ''}{statusText(auth, sync)}</span>
+        <span className="small">{statusText(auth, sync)}</span>
       </div>
       {auth.status === 'expired' ? (
         <Link to="/connexion" className="btn-primary">Se reconnecter</Link>
       ) : (
         <div className="user-actions">
           <button type="button" className="link-btn" onClick={() => void syncNow()} disabled={sync.state === 'syncing'}>Synchroniser maintenant</button>
-          {auth.user?.role === 'admin' && (
-            <Link to="/admin" className="link-btn">Administration{pending > 0 ? ` · ${pending} demande${pending > 1 ? 's' : ''}` : ''}</Link>
-          )}
         </div>
       )}
     </section>
@@ -192,7 +188,7 @@ function LeavePanel() {
     <section className="panel">
       <h2>Quitter</h2>
       <button type="button" className="link-btn" onClick={() => void onLogout()}>Se déconnecter</button>
-      {auth.user?.role !== 'admin' && auth.status === 'ok' && (
+      {auth.status === 'ok' && (
         <form className="form" onSubmit={onDelete}>
           <label className="form-field">
             <span className="label">Supprimer le compte : mot de passe</span>

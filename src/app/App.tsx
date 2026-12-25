@@ -20,7 +20,6 @@ const WelcomeScreen = lazy(() => import('./auth/AuthScreens').then((m) => ({ def
 const LoginScreen = lazy(() => import('./auth/AuthScreens').then((m) => ({ default: m.LoginScreen })))
 const SignupScreen = lazy(() => import('./auth/AuthScreens').then((m) => ({ default: m.SignupScreen })))
 const AccountScreen = lazy(() => import('./auth/AccountScreen').then((m) => ({ default: m.AccountScreen })))
-const AdminScreen = lazy(() => import('./auth/AdminScreen').then((m) => ({ default: m.AdminScreen })))
 
 /** Accueil : au tout premier lancement, le choix compte ou invité ; ensuite, les entités. */
 function Home() {
@@ -42,7 +41,6 @@ export function App() {
               <Route path="/connexion" element={<LoginScreen />} />
               <Route path="/inscription" element={<SignupScreen />} />
               <Route path="/compte" element={<AccountScreen />} />
-              <Route path="/admin" element={<AdminScreen />} />
             </Route>
             <Route path="/e/:entity" element={<EntityGate />}>
               <Route element={<Layout />}>

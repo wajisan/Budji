@@ -4,11 +4,10 @@ import { openDb } from './db'
 import { HttpError } from './http'
 
 /**
- * Administration en ligne de commande, dans le conteneur :
- *   bun server/cli.ts admin <email>     crée le super-admin, ou réinitialise son mot de passe (demandé au clavier)
- *   bun server/cli.ts approve <email>   accepte une demande de compte (secours, si Doorman est arrêté)
+ * Comptes en ligne de commande, dans le conteneur : secours si Doorman, qui les gère, est arrêté.
+ *   bun server/cli.ts compte <email>    crée un compte actif, ou change son mot de passe et le réactive (mot de passe demandé au clavier)
+ *   bun server/cli.ts approve <email>   accepte une demande de compte
  *   bun server/cli.ts users             liste les comptes
- * Le super-admin n'est jamais créé par l'inscription publique : quelqu'un pourrait réserver l'adresse avant lui.
  */
 const db = openDb(`${resolve(process.env.DATA_DIR ?? './data')}/budji.sqlite`)
 const users = new Users(db)
@@ -50,20 +49,19 @@ async function readPassword(label: string): Promise<string> {
 }
 
 try {
-  if (command === 'admin' && arg) {
+  if (command === 'compte' && arg) {
     const email = normalizeEmail(arg)
     const password = checkPassword(await readPassword('Mot de passe : '))
     if ((await readPassword('Confirmer : ')) !== password) throw new Error('Les deux saisies diffèrent.')
     const existing = users.byEmail(email)
     if (existing) {
       await users.setPassword(existing.id, password, false)
-      users.setRole(existing.id, 'admin')
       users.setStatus(existing.id, 'active')
       new Sessions(db).revokeAll(existing.id)
-      console.log(`${email} : admin, mot de passe changé, sessions fermées.`)
+      console.log(`${email} : actif, mot de passe changé, sessions fermées.`)
     } else {
-      await users.create(email, password, 'admin', 'active')
-      console.log(`${email} : super-admin créé.`)
+      await users.create(email, password, 'user', 'active')
+      console.log(`${email} : compte créé.`)
     }
   } else if (command === 'approve' && arg) {
     const user = users.byEmail(normalizeEmail(arg))
@@ -71,9 +69,9 @@ try {
     users.setStatus(user.id, 'active')
     console.log(`${user.email} : accepté.`)
   } else if (command === 'users') {
-    for (const u of users.list()) console.log(`${u.status.padEnd(9)} ${u.role.padEnd(6)} ${u.email}`)
+    for (const u of users.list()) console.log(`${u.status.padEnd(9)} ${u.email}`)
   } else {
-    console.log('Usage : bun server/cli.ts admin <email> | approve <email> | users')
+    console.log('Usage : bun server/cli.ts compte <email> | approve <email> | users')
     process.exit(1)
   }
   process.exit(0)

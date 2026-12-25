@@ -1,11 +1,10 @@
-/* Compte, connexion, administration. */
+/* Compte, connexion. */
 .account-badge { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; border-radius: 8px; color: inherit; text-decoration: none; margin-top: auto; }
 .account-badge:hover { background: var(--fill); }
 .account-badge .stack { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; }
 .account-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-badge .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-badge .small[data-alert] { color: var(--danger); }
-.account-count { flex: 0 0 auto; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--ink); color: var(--on-ink); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
 .account-icon { position: relative; color: inherit; }
 .account-dot { position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 4px; background: var(--danger); }
 
@@ -24,7 +23,6 @@
 .user-row .t { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .user-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .user-actions .link-btn { height: 36px; padding: 0 14px; font-size: 13px; }
-.secret { font: 600 17px ui-monospace, monospace; letter-spacing: 0.04em; user-select: all; overflow-wrap: anywhere; color: var(--ink); }
 a.btn-primary { text-decoration: none; color: var(--on-ink); }
 .panel .stack { display: flex; flex-direction: column; gap: 4px; }
 .apk-link { align-self: flex-start; text-decoration: none; color: var(--ink); }

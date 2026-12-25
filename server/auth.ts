@@ -102,10 +102,6 @@ export class Users {
       .map(toUser)
   }
 
-  pendingCount(): number {
-    return this.db.query<{ n: number }, []>("SELECT COUNT(*) AS n FROM users WHERE status = 'pending'").get()!.n
-  }
-
   async create(email: string, password: string, role: Role, status: Status, now = Date.now()): Promise<User> {
     const id = crypto.randomUUID()
     this.db
@@ -131,10 +127,6 @@ export class Users {
 
   setStatus(id: string, status: Status, now = Date.now()): void {
     this.db.query('UPDATE users SET status = ?, approved_at = CASE WHEN ? = \'active\' THEN COALESCE(approved_at, ?) ELSE approved_at END WHERE id = ?').run(status, status, now, id)
-  }
-
-  setRole(id: string, role: Role): void {
-    this.db.query('UPDATE users SET role = ? WHERE id = ?').run(role, id)
   }
 
   delete(id: string): void {

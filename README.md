@@ -9,7 +9,7 @@ Outil de gestion perso pour freelance. Trois modules réunis dans une même app 
 Deux modes :
 
 - **Invité** : les données restent dans le navigateur (localStorage), sous les mêmes clés que les apps d'origine (Budji, cranr, Amorti). Rien n'est envoyé.
-- **Compte** : e-mail et mot de passe, inscription validée par l'administrateur. Les données sont gardées sur le serveur (SQLite) et synchronisées entre appareils ; l'app marche hors connexion. À la première connexion, on peut importer les données invitées de l'appareil.
+- **Compte** : e-mail et mot de passe, inscription validée dans [Doorman](https://doorman.wajitech.fr). Les données sont gardées sur le serveur (SQLite) et synchronisées entre appareils ; l'app marche hors connexion. À la première connexion, on peut importer les données invitées de l'appareil.
 
 Détails, sécurité et recette pour d'autres projets : [docs/auth-serveur.md](docs/auth-serveur.md).
 
@@ -21,10 +21,10 @@ bun install
 bun run dev
 ```
 
-Puis http://localhost:9012 (l'API tourne à côté sur `API_PORT`, 9013). Pour créer le super-admin en dev :
+Puis http://localhost:9012 (l'API tourne à côté sur `API_PORT`, 9013). Pour créer un compte en dev :
 
 ```bash
-bun run admin admin moi@exemple.fr
+bun run comptes compte moi@exemple.fr
 ```
 
 ```bash
@@ -48,7 +48,7 @@ L'image construit le site avec Bun puis lance le serveur Bun (API et front) sur 
 
 ```bash
 docker compose up -d --build
-docker compose exec budji bun server/cli.ts admin moi@exemple.fr
+docker compose exec budji bun server/cli.ts compte moi@exemple.fr
 ```
 
 Le site est publié sur le port `PORT` de `.env` (9012 par défaut). En production : `APP_ORIGIN=https://<domaine>` et HTTPS (cookie `Secure`).

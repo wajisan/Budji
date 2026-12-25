@@ -90,19 +90,12 @@ export function createApp(config: AppConfig) {
     return { ...ctx, ...found }
   }
 
-  function admin(ctx: Ctx): Authed {
-    const a = authed(ctx)
-    if (a.user.role !== 'admin') throw new HttpError(403, 'forbidden')
-    return a
-  }
-
   function tooMany(scope: string, max: number, windowMs: number) {
     if (limiter.count(scope, windowMs, now()) >= max) throw new HttpError(429, 'too_many_attempts', { retryAfterSeconds: Math.ceil(windowMs / 1000) })
   }
 
   const me = (user: User) => ({
-    user: { id: user.id, email: user.email, role: user.role, mustChangePassword: user.mustChangePassword },
-    ...(user.role === 'admin' ? { pendingCount: users.pendingCount() } : {}),
+    user: { id: user.id, email: user.email, mustChangePassword: user.mustChangePassword },
   })
 
   // --- Routes : [méthode, motif, gestionnaire]. `:x` capture un segment. ---
@@ -217,7 +210,6 @@ export function createApp(config: AppConfig) {
       async (ctx) => {
         const a = authed(ctx)
         const body = await readJson(ctx.req, SMALL_BODY)
-        if (a.user.role === 'admin') throw new HttpError(400, 'admin_cannot_delete_self')
         if (!(await users.verify(a.user.email, typeof body.password === 'string' ? body.password.slice(0, 512) : ''))) {
           limiter.hit(`login-email:${a.user.email}`, now())
           throw new HttpError(401, 'invalid_credentials')
@@ -226,52 +218,6 @@ export function createApp(config: AppConfig) {
         return json({ ok: true }, 200, { 'Set-Cookie': clearCookie })
       },
     ],
-
-    ['GET', '/api/admin/users', (ctx) => {
-      admin(ctx)
-      return json({ users: users.list() })
-    }],
-
-    [
-      'POST',
-      '/api/admin/users/:id/:action',
-      async (ctx) => {
-        const a = admin(ctx)
-        const [id, action] = ctx.params
-        const target = users.byId(id)
-        if (!target) throw new HttpError(404, 'not_found')
-        if (id === a.user.id) throw new HttpError(400, 'not_on_self')
-        switch (action) {
-          case 'approve':
-          case 'enable':
-            users.setStatus(id, 'active', now())
-            return json({ ok: true })
-          case 'reject':
-          case 'disable':
-            users.setStatus(id, action === 'reject' ? 'rejected' : 'disabled', now())
-            sessions.revokeAll(id)
-            return json({ ok: true })
-          case 'reset-password': {
-            const password = temporaryPassword()
-            await users.setPassword(id, password, true)
-            sessions.revokeAll(id)
-            // Affiché une seule fois à l'admin, qui le transmet ; à changer à la connexion suivante.
-            return json({ password })
-          }
-          default:
-            throw new HttpError(404, 'not_found')
-        }
-      },
-    ],
-
-    ['DELETE', '/api/admin/users/:id', (ctx) => {
-      const a = admin(ctx)
-      const id = ctx.params[0]
-      if (id === a.user.id) throw new HttpError(400, 'not_on_self')
-      if (!users.byId(id)) throw new HttpError(404, 'not_found')
-      users.delete(id)
-      return json({ ok: true })
-    }],
 
     ['GET', '/api/sync', (ctx) => json({ docs: docs.all(authed(ctx).user.id) })],
 

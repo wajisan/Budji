@@ -20,13 +20,11 @@ export function AccountBadge({ compact = false }: { compact?: boolean }) {
   const auth = useAuth()
   const sync = useSyncStatus()
   const text = statusText(auth, sync)
-  const pending = auth.pendingCount ?? 0
-  const alert = auth.status === 'expired' || pending > 0
   if (compact) {
     return (
-      <Link to="/compte" className="icon-btn account-icon" aria-label={`Compte : ${text}${pending ? `, ${pending} demande(s) en attente` : ''}`}>
+      <Link to="/compte" className="icon-btn account-icon" aria-label={`Compte : ${text}`}>
         <UserIcon size={22} />
-        {alert && <span className="account-dot" aria-hidden="true" />}
+        {auth.status === 'expired' && <span className="account-dot" aria-hidden="true" />}
       </Link>
     )
   }
@@ -37,7 +35,6 @@ export function AccountBadge({ compact = false }: { compact?: boolean }) {
         <span className="account-name">{auth.user?.email ?? 'Mode invité'}</span>
         <span className="small" data-alert={auth.status === 'expired' || undefined}>{text}</span>
       </span>
-      {pending > 0 && <span className="account-count" aria-label={`${pending} demande(s) en attente`}>{pending}</span>}
     </Link>
   )
 }

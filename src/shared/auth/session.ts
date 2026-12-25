@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react'
-import { enterSpace, saveSpace, userSpace, wipeUserData, type Role } from '../storage/space'
+import { enterSpace, saveSpace, userSpace, wipeUserData } from '../storage/space'
 import { api, ApiError } from './api'
 
-export type AuthUser = { id: string; email: string; role: Role; mustChangePassword: boolean }
+export type AuthUser = { id: string; email: string; mustChangePassword: boolean }
 
 /**
  * - `guest` : mode invité, aucun appel au serveur ;
@@ -10,12 +10,12 @@ export type AuthUser = { id: string; email: string; role: Role; mustChangePasswo
  * - `ok` : connecté ; `offline` : serveur injoignable, l'app travaille sur la copie locale ;
  * - `expired` : session expirée ou révoquée, il faut se reconnecter (la copie locale est gardée).
  */
-export type AuthState = { status: 'guest' | 'checking' | 'ok' | 'offline' | 'expired'; user?: AuthUser; pendingCount?: number }
+export type AuthState = { status: 'guest' | 'checking' | 'ok' | 'offline' | 'expired'; user?: AuthUser }
 
-type MeResponse = { user: AuthUser; pendingCount?: number }
+type MeResponse = { user: AuthUser }
 
 const space = userSpace()
-let state: AuthState = space ? { status: 'checking', user: { id: space.id, email: space.email, role: space.role, mustChangePassword: false } } : { status: 'guest' }
+let state: AuthState = space ? { status: 'checking', user: { id: space.id, email: space.email, mustChangePassword: false } } : { status: 'guest' }
 const listeners = new Set<() => void>()
 
 function setState(next: AuthState) {
@@ -31,8 +31,8 @@ export function subscribeAuth(listener: () => void) {
 export const useAuth = () => useSyncExternalStore(subscribeAuth, authState)
 
 function accept(me: MeResponse) {
-  saveSpace({ mode: 'user', id: me.user.id, email: me.user.email, role: me.user.role })
-  setState({ status: 'ok', user: me.user, pendingCount: me.pendingCount })
+  saveSpace({ mode: 'user', id: me.user.id, email: me.user.email })
+  setState({ status: 'ok', user: me.user })
 }
 
 /** Signale une session refusée par le serveur (401) : l'utilisateur doit se reconnecter. */
@@ -44,7 +44,7 @@ export function markOffline() {
   if (state.status === 'checking' || state.status === 'ok') setState({ ...state, status: 'offline' })
 }
 
-/** Vérifie la session au démarrage et à la demande (compteur de demandes en attente de l'admin). */
+/** Vérifie la session au démarrage et à la demande. */
 export async function refreshAuth(): Promise<void> {
   if (!userSpace()) return
   try {
@@ -66,7 +66,7 @@ export async function login(email: string, password: string): Promise<AuthUser> 
     accept(me)
     return me.user
   }
-  enterSpace({ mode: 'user', id: me.user.id, email: me.user.email, role: me.user.role }, to)
+  enterSpace({ mode: 'user', id: me.user.id, email: me.user.email }, to)
   return me.user
 }
 
