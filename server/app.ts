@@ -70,6 +70,11 @@ export function createApp(config: AppConfig) {
     list: () => users.list(),
     get: (id) => users.byId(id),
     setStatus: (id, status) => users.setStatus(id, status, now()),
+    resetPassword: async (id) => {
+      const password = temporaryPassword()
+      await users.setPassword(id, password, true)
+      return password
+    },
     closeSessions: (id) => sessions.revokeAll(id),
     attempts: { count: (scope, windowMs) => limiter.count(scope, windowMs, now()), hit: (scope) => limiter.hit(scope, now()) },
   })
@@ -337,7 +342,7 @@ export function createApp(config: AppConfig) {
       const connected = await connect(req)
       if (connected) return connected
       // Avant le contrôle d'origine : appel de serveur à serveur, protégé par son jeton.
-      const res = doorman(req, ip) ?? (url.pathname.startsWith('/api/') ? await handleApi(req, url, ip) : handleStatic(url))
+      const res = (await doorman(req, ip)) ?? (url.pathname.startsWith('/api/') ? await handleApi(req, url, ip) : handleStatic(url))
       for (const [name, value] of Object.entries(headers)) res.headers.set(name, value)
       return res
     },

@@ -98,11 +98,36 @@ test('refuser ferme les sessions ; rejouer ne change rien', async () => {
   expect((await listed(id)).status).toBe('rejected')
 })
 
+test('désactiver ferme les sessions, réactiver rend l’accès ; rejouer ne change rien', async () => {
+  const id = await signup('ami@ex.fr')
+  for (const action of ['disable', 'enable']) expect((await doorman('POST', `${USERS}/${id}/${action}`)).body.error).toBe('wrong_status')
+  expect((await listed(id)).status).toBe('pending')
+  await doorman('POST', `${USERS}/${id}/approve`)
+  const { cookie } = await login('ami@ex.fr')
+  for (let i = 0; i < 2; i++) expect((await doorman('POST', `${USERS}/${id}/disable`)).status).toBe(200)
+  expect((await browser('GET', '/api/auth/me', undefined, cookie)).status).toBe(401)
+  expect((await login('ami@ex.fr')).status).toBe(403)
+  for (let i = 0; i < 2; i++) expect((await doorman('POST', `${USERS}/${id}/enable`)).status).toBe(200)
+  expect((await login('ami@ex.fr')).status).toBe(200)
+})
+
+test('mot de passe temporaire : l’ancien ne marche plus, il faut en choisir un autre', async () => {
+  const id = await signup('ami@ex.fr')
+  await doorman('POST', `${USERS}/${id}/approve`)
+  const { cookie } = await login('ami@ex.fr')
+  const { status, body, cache } = await doorman('POST', `${USERS}/${id}/reset-password`)
+  expect([status, cache]).toEqual([200, 'no-store'])
+  expect((await browser('GET', '/api/auth/me', undefined, cookie)).status).toBe(401)
+  expect((await login('ami@ex.fr')).status).toBe(401)
+  const again = await browser('POST', '/api/auth/login', { email: 'ami@ex.fr', password: body.password })
+  expect(again.body.user.mustChangePassword).toBe(true)
+})
+
 test('compte admin, inconnu, action ou méthode inconnue', async () => {
   const admin = await new Users(db).create('chef@ex.fr', PASSWORD, 'admin', 'active')
-  expect((await doorman('POST', `${USERS}/${admin.id}/reject`)).status).toBe(409)
+  for (const action of ['reject', 'disable', 'reset-password']) expect((await doorman('POST', `${USERS}/${admin.id}/${action}`)).status).toBe(409)
   expect((await doorman('POST', `${USERS}/inconnu/approve`)).body.error).toBe('unknown_user')
-  expect((await doorman('POST', `${USERS}/${admin.id}/delete`)).status).toBe(404)
+  for (const action of ['delete', 'constructor']) expect((await doorman('POST', `${USERS}/${admin.id}/${action}`)).status).toBe(404)
   expect((await doorman('DELETE', `${USERS}/${admin.id}/approve`)).status).toBe(405)
   expect((await doorman('POST', USERS)).status).toBe(405)
   expect((await doorman('GET', '/api/doorman/v2/users')).status).toBe(404)
