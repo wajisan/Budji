@@ -1,0 +1,9 @@
+<!-- Silhouette du logo pour les icônes à thème : les découpes sont de vrais trous. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="1.125" android:scaleY="1.125" android:translateX="18" android:translateY="18">
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M12 32C12 20.954 20.954 12 32 12C43.046 12 52 20.954 52 32C52 43.046 43.046 52 32 52C20.954 52 12 43.046 12 32ZM18.866 37.806Q18.111 38.763 18.211 39.619Q18.312 40.476 19.269 41.231Q21.184 42.743 22.695 40.828L28.572 33.385L33.509 36.911Q35.462 38.306 36.888 36.377L45.181 25.157Q46.631 23.196 44.669 21.746Q42.708 20.296 41.258 22.258L34.392 31.547L29.515 28.064Q27.624 26.713 26.183 28.537Z" />
+    </group>
+</vector>

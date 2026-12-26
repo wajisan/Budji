@@ -1,12 +1,16 @@
-<!-- Logo Budji : une courbe qui monte en segments droits, trait noir. Même tracé que public/favicon.svg (viewBox 200). -->
+<!-- Logo budji : même dessin que l’icône web (viewBox 64). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- 200 → 72 (zone visible de l'icône adaptative), centrée : échelle 0,36, décalage 18. -->
-    <group android:scaleX="0.36" android:scaleY="0.36" android:translateX="18" android:translateY="18">
-        <path
-            android:strokeColor="#0A0A0A" android:strokeWidth="13"
-            android:strokeLineCap="round" android:strokeLineJoin="round"
-            android:pathData="M46,140H58L86,92L116,116L144,60H156" />
+    <!-- 64 → 72 (zone visible de l'icône adaptative), centrée : échelle 1,125, décalage 18. -->
+    <group android:scaleX="1.125" android:scaleY="1.125" android:translateX="18" android:translateY="18">
+        <group android:scaleX="0.976" android:scaleY="0.976" android:translateX="0.781" android:translateY="0.781">
+            <path android:fillColor="#FAFAF7"
+                android:pathData="M11.5 32a20.5 20.5 0 1 0 41 0a20.5 20.5 0 1 0 -41 0z" />
+        </group>
+        <group android:scaleX="0.976" android:scaleY="0.976" android:translateX="0.781" android:translateY="0.781">
+            <path android:strokeColor="#141414" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M20.5 39.5L28 30L35 35L43.5 23.5" />
+        </group>
     </group>
 </vector>
