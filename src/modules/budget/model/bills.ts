@@ -1,5 +1,6 @@
 import { parseDay } from '../../../shared/lib/day'
 import { round2 } from '../../../shared/lib/format'
+import { parsePercent } from './shares'
 import type { Bill, DraftBill, LedgerSide, LineType } from './types'
 
 export function sideOf(bill: Bill): LedgerSide {
@@ -14,8 +15,8 @@ export function billsOfSide(bills: readonly Bill[], side: LedgerSide): Bill[] {
 
 /** Montant mensuel signé d'une ligne. */
 export function monthly(bill: Bill): number {
-  // Une ligne au TJM ou liée à un crédit n'a de montant qu'une fois passée par `resolveMonth`.
-  return bill.period === 'day' || bill.period === 'loan' ? 0 : bill.value
+  // Une ligne au TJM, liée à un crédit ou en pourcentage n'a de montant qu'une fois passée par `resolveMonth`.
+  return bill.period === 'day' || bill.period === 'loan' || bill.share ? 0 : bill.value
 }
 
 /** Solde mensuel des lignes d'un carnet. */
@@ -28,13 +29,14 @@ export function sideTotal(bills: readonly Bill[], side: LedgerSide): number {
   return round2(billsOfSide(bills, side).reduce((sum, bill) => sum + Math.abs(monthly(bill)), 0))
 }
 
-type Extra = Pick<Bill, 'category' | 'period' | 'calendar' | 'charges' | 'loan' | 'day'>
+type Extra = Pick<Bill, 'category' | 'period' | 'calendar' | 'charges' | 'loan' | 'day' | 'id' | 'share'>
 
 /** Construit une ligne à partir d'une saisie ; le montant saisi est toujours positif, le côté donne le signe. */
 export function toBill(side: LedgerSide, label: string, amount: number | string, extra: Extra = {}): Bill {
   const n = Math.abs(Number(String(amount).replace(',', '.')))
   const abs = Number.isFinite(n) ? round2(n) : 0
   const bill: Bill = abs === 0 ? { label, value: 0, kind: side } : { label, value: side === 'income' ? abs : -abs }
+  if (extra.id) bill.id = extra.id
   if (extra.category) bill.category = extra.category
   // Le TJM est un revenu.
   if (extra.period === 'day' && side === 'income') bill.period = 'day'
@@ -45,6 +47,12 @@ export function toBill(side: LedgerSide, label: string, amount: number | string,
     bill.kind = 'expense'
     bill.period = 'loan'
     bill.loan = extra.loan
+  }
+  // Le montant d'un pourcentage vient de la ligne d'origine : il n'est pas saisi non plus.
+  if (extra.share && !extra.period) {
+    bill.value = 0
+    bill.kind = side
+    bill.share = extra.share
   }
   if (bill.period === 'day') {
     if (extra.calendar) bill.calendar = extra.calendar
@@ -59,6 +67,8 @@ export function typeOf(bill: Bill): LineType {
 
 export function toDraft(bill: Bill): DraftBill {
   const draft: DraftBill = { type: typeOf(bill), label: bill.label, amount: bill.value === 0 ? '' : String(Math.abs(bill.value)) }
+  if (bill.id) draft.id = bill.id
+  if (bill.share) draft.share = { percent: String(bill.share.percent), source: bill.share.of }
   if (bill.category) draft.category = bill.category
   if (bill.calendar) draft.calendar = bill.calendar
   if (bill.charges) draft.charges = String(bill.charges)
@@ -70,7 +80,10 @@ export function toDraft(bill: Bill): DraftBill {
 export function fromDraft(draft: DraftBill): Bill {
   const side: LedgerSide = draft.type === 'income' || draft.type === 'day' ? 'income' : 'expense'
   const period = draft.type === 'day' || draft.type === 'loan' ? draft.type : undefined
+  const percent = parsePercent(draft.share?.percent)
   return toBill(side, draft.label.trim(), draft.amount, {
+    id: draft.id,
+    share: draft.share?.source && percent ? { of: draft.share.source, percent } : undefined,
     category: draft.category,
     period,
     calendar: draft.calendar,
@@ -88,6 +101,7 @@ export function parseCharges(input: string | number | undefined): number | undef
 
 export function isDraftEmpty(draft: DraftBill): boolean {
   if (draft.type === 'loan' && draft.loan) return false
+  if (draft.share) return !draft.share.source || !parsePercent(draft.share.percent)
   const n = Number(draft.amount.replace(',', '.'))
   return draft.label.trim() === '' && (!Number.isFinite(n) || n === 0)
 }

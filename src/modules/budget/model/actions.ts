@@ -1,6 +1,7 @@
 import { fromDraft, toBill } from './bills'
 import type { EntityColor } from './colors'
 import { moveLine, putLine, removeLines, reorderLine, setLinesDay, type LineRef } from './lines'
+import { identify } from './shares'
 import { placeFolder, removeFolders, reparent } from './tree'
 import { dropOrphanTransfers, linkTransfer, newTransferId, peerFits, withPeers } from './transfers'
 import { createNotebook, notebooksStore } from './storage'
@@ -30,14 +31,16 @@ export function setColor(id: string, color: EntityColor | undefined): void {
 
 /**
  * Enregistre la saisie d'une ligne dans le dossier `to` ; sans `from`, c'est une nouvelle ligne.
+ * Avec `draft.share`, la ligne d'origine reçoit au besoin l'identifiant qui la désigne.
  * Avec `draft.peer`, c'est un virement : l'autre moitié est accordée dans ce dossier d'une autre entité.
  */
 export function saveLine(from: LineRef | undefined, draft: DraftBill, to: string): void {
-  notebooksStore.set((all) => {
+  notebooksStore.set((stored) => {
+    const { all, id: of } = draft.share ? identify(stored, to, draft.share.source) : { all: stored, id: '' }
     const previous = from ? all.find((n) => n.id === from.folder)?.bills[from.index] : undefined
     const peer = (draft.type === 'income' || draft.type === 'expense') && draft.peer && peerFits(all, to, draft.peer) ? draft.peer : undefined
     const id = previous?.transfer ?? (peer ? newTransferId() : undefined)
-    const bill = fromDraft(draft)
+    const bill = fromDraft(draft.share ? { ...draft, share: { ...draft.share, source: of } } : draft)
     const saved = peer ? { ...bill, transfer: id } : bill
     const next = putLine(all, from, saved, to)
     return id ? linkTransfer(next, to, { ...saved, transfer: id }, peer) : next

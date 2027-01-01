@@ -5,6 +5,7 @@ import { isGuestSpace } from '../../../shared/storage/space'
 import { isRecord, readString } from '../../../shared/storage/guards'
 import { parseDay } from '../../../shared/lib/day'
 import { parseCharges } from './bills'
+import { parsePercent } from './shares'
 import { isEntityColor } from './colors'
 import type { Bill, Notebook } from './types'
 
@@ -79,6 +80,13 @@ export function readBill(raw: unknown): Bill {
   const bill: Bill = { label: readString(raw.label), value }
   if (value === 0 && (raw.kind === 'income' || raw.kind === 'expense')) bill.kind = raw.kind
   if (value === 0 && per > 1 && bill.kind === undefined) bill.kind = n < 0 ? 'expense' : 'income'
+  if (typeof raw.id === 'string' && raw.id) bill.id = raw.id
+  const percent = isRecord(raw.share) && typeof raw.share.percent === 'number' ? parsePercent(raw.share.percent) : undefined
+  if (isRecord(raw.share) && typeof raw.share.of === 'string' && raw.share.of && percent && raw.period !== 'day' && raw.period !== 'loan') {
+    bill.share = { of: raw.share.of, percent }
+    bill.value = 0
+    bill.kind = raw.kind === 'income' ? 'income' : 'expense'
+  }
   if (typeof raw.category === 'string' && raw.category) bill.category = raw.category
   if (raw.period === 'day') bill.period = 'day'
   if (typeof raw.transfer === 'string' && raw.transfer && raw.period !== 'day' && raw.period !== 'loan') bill.transfer = raw.transfer

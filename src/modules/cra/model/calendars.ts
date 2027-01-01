@@ -1,8 +1,8 @@
+import { MAIN_CALENDAR } from '../../../shared/lib/calendar'
 import { ensureSeeded, workedDays } from './days'
 import type { CraDays, CraState, MonthView } from './types'
 
-/** Identifiant du calendrier de l'onglet CRA. */
-export const MAIN_CALENDAR = 'main'
+export { MAIN_CALENDAR }
 
 const EMPTY: CraDays = { presence: [], absences: [], seeded: [] }
 

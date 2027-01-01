@@ -1,16 +1,22 @@
 /**
  * MCP en lecture (Streamable HTTP sans état, JSON-RPC à la main, sans SDK) : POST /mcp.
- * Lit les documents synchronisés du compte du jeton (`tables` = budget, `credits` = crédits). Rien n'est écrit.
+ * Lit les documents synchronisés du compte du jeton (`tables` = budget, `credits` = crédits, `cranr` = jours travaillés) et
+ * les chiffre pour le mois en cours avec les calculs de l'app, importés fichier par fichier : uniquement du code pur. Rien n'est écrit.
  * Le jeton est donné à wajiflow par « Se connecter » (`connect.ts`), lié au compte qui a autorisé.
  */
 import type { Database } from 'bun:sqlite'
+import { entityLoans } from '../src/modules/budget/model/entityLoans'
+import { resolveMonth } from '../src/modules/budget/model/resolve'
+import { folderTotal as total } from '../src/modules/budget/model/tree'
+import type { Bill, Notebook } from '../src/modules/budget/model/types'
+import { monthWorkedDays } from '../src/modules/cra/model/calendars'
+import type { CraState, MonthView } from '../src/modules/cra/model/types'
+import { monthPayment, paymentDay } from '../src/modules/loans/model/payment'
 import { Documents } from './sync'
 
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26']
 
-type Bill = { label: string; value: number; period?: 'day' | 'loan'; day?: number; loan?: string; transfer?: string }
-type Notebook = { id: string; name: string; bills: Bill[]; countMe: boolean; parentId?: string }
-type Loan = { id: string; name: string; credit: string; taux: string; mois: string; firstDate: string; mensualiteInput?: string; assurance?: string; jour?: string; entity?: string }
+type Loan = { id: string; name: string; credit: string; taux: string; mois: string; firstDate: string; mensualiteInput: string; assurance?: string; jour?: string; entity?: string }
 
 const num = (s: string | undefined) => {
   const n = Number(String(s ?? '').replace(/\s/g, '').replace(',', '.'))
@@ -19,11 +25,32 @@ const num = (s: string | undefined) => {
 const eur = (n: number) => `${n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
 const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
-/** Données du compte ; tolère l'ancien format enveloppé. */
+/** Mois en cours à Paris (le serveur est à l'heure UTC). */
+function currentMonth(now = new Date()): MonthView {
+  const [year, month] = now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }).split('-').map(Number)
+  return { year: year!, month: month! - 1 }
+}
+
+/**
+ * Données du compte, lignes chiffrées pour le mois en cours : la mensualité d'un crédit, un TJM ou un pourcentage
+ * ne sont enregistrés que comme un lien, à 0 €. Tolère l'ancien format enveloppé.
+ */
 function load(db: Database, userId: string): { notebooks: Notebook[]; loans: Loan[] } {
   const docs = new Documents(db).all(userId)
   const arr = <T>(v: unknown): T[] => (Array.isArray(v) ? v : Array.isArray((v as { data?: unknown })?.data) ? (v as { data: T[] }).data : []) as T[]
-  return { notebooks: arr<Notebook>(docs.tables?.data), loans: arr<Loan>(docs.credits?.data) }
+  const loans = arr<Partial<Loan>>(docs.credits?.data).map((l) => ({ ...l, id: l.id ?? '', name: l.name ?? 'Crédit', credit: l.credit ?? '', taux: l.taux ?? '', mois: l.mois ?? '', firstDate: l.firstDate ?? '', mensualiteInput: l.mensualiteInput ?? '' }))
+  const cra = docs.cranr?.data as Partial<CraState> | undefined
+  const calendars: CraState = { presence: [], absences: [], seeded: [], ...(cra && typeof cra === 'object' ? cra : {}) }
+  const view = currentMonth()
+  const notebooks = resolveMonth(arr<Notebook>(docs.tables?.data), {
+    month: view.month,
+    daysOf: (id) => monthWorkedDays(calendars, id, view),
+    loanOf: (id) => {
+      const loan = loans.find((l) => l.id === id)
+      return loan && { name: loan.name, payment: monthPayment(loan, view), day: paymentDay(loan) }
+    },
+  })
+  return { notebooks, loans }
 }
 
 /** Mensualité hors assurance : saisie, sinon calculée (taux fixe). */
@@ -38,14 +65,15 @@ export function monthly(l: Loan): number {
 
 const children = (all: Notebook[], id: string | undefined) => all.filter((n) => n.parentId === id)
 
-/** Total mensuel d'un dossier : ses lignes mensuelles et crédits, plus ses sous-dossiers comptés (hors TJM, variables). */
-function total(all: Notebook[], n: Notebook): number {
-  const own = n.bills.filter((b) => b.period !== 'day').reduce((s, b) => s + b.value, 0)
-  return own + children(all, n.id).filter((c) => c.countMe).reduce((s, c) => s + total(all, c), 0)
+const billText = (b: Bill) => {
+  const notes = [
+    b.daily && `TJM ${eur(b.daily.tjm)} × ${b.daily.days} j`,
+    b.linked && (b.linked.name === undefined ? 'crédit supprimé' : b.value === 0 ? 'crédit sans mensualité ce mois-ci' : 'mensualité de crédit, assurance comprise'),
+    b.part && (b.part.source === undefined ? 'pourcentage d’une ligne supprimée' : `${b.part.percent.toLocaleString('fr-FR')} % de « ${b.part.source} »`),
+    b.transfer && 'virement entre entités',
+  ].filter(Boolean)
+  return `${b.label || (b.daily ? 'Freelance' : 'Sans libellé')} : ${eur(b.value)}/mois${b.day ? `, le ${b.day}` : ''}${notes.map((note) => ` (${note})`).join('')}`
 }
-
-const billText = (b: Bill) =>
-  `${b.label} : ${b.period === 'day' ? `TJM ${eur(b.value)}` : `${eur(b.value)}/mois`}${b.day ? `, le ${b.day}` : ''}${b.period === 'loan' ? ' (mensualité de crédit)' : ''}${b.transfer ? ' (virement entre entités)' : ''}`
 
 function tree(all: Notebook[], n: Notebook, depth: number): string[] {
   const pad = '  '.repeat(depth)
@@ -75,13 +103,13 @@ type Args = Record<string, unknown>
 const TOOLS: { name: string; description: string; inputSchema: object; run: (d: ReturnType<typeof load>, a: Args) => string }[] = [
   {
     name: 'list_entities',
-    description: 'Les entités (dossiers racines : perso, société…) avec leur solde mensuel. À appeler en premier.',
+    description: 'Les entités (dossiers racines : perso, société…) avec leur solde du mois en cours. À appeler en premier.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     run: ({ notebooks }) => children(notebooks, undefined).map((r) => `${r.name} : ${eur(total(notebooks, r))}/mois (${notebooks.filter((n) => n.parentId === r.id).length} sous-dossier(s))`).join('\n') || 'Aucune entité.',
   },
   {
     name: 'overview',
-    description: 'Budget mensuel complet d’une entité : dossiers et sous-dossiers avec leurs lignes (montant signé : dépense négative), jour de prélèvement, TJM, mensualités de crédit.',
+    description: 'Budget du mois en cours, complet, d’une entité : dossiers et sous-dossiers avec leurs lignes (montant signé : dépense négative), jour de prélèvement, TJM × jours travaillés, mensualités de crédit, pourcentages d’une autre ligne.',
     inputSchema: { type: 'object', properties: { entity: { type: 'string', description: 'Nom de l’entité (voir list_entities) ; facultatif s’il n’y en a qu’une.' } }, additionalProperties: false },
     run: ({ notebooks }, a) => tree(notebooks, findEntity(notebooks, typeof a.entity === 'string' ? a.entity : undefined), 0).join('\n'),
   },
@@ -91,7 +119,7 @@ const TOOLS: { name: string; description: string; inputSchema: object; run: (d: 
     inputSchema: { type: 'object', properties: { entity: { type: 'string', description: 'Nom de l’entité ; absent = tous les crédits.' } }, additionalProperties: false },
     run: ({ notebooks, loans }, a) => {
       const entity = typeof a.entity === 'string' ? findEntity(notebooks, a.entity) : null
-      const list = loans.filter((l) => !entity || l.entity === entity.id)
+      const list = entity ? entityLoans(loans, notebooks, entity.id) : loans
       return list.map((l) => {
         const ins = num(l.assurance)
         const owner = notebooks.find((n) => n.id === l.entity)?.name ?? '—'

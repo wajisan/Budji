@@ -35,6 +35,11 @@ export type ExportLine = {
   credit?: string
   /** Virement entre entités : identifiant commun aux deux moitiés, et l'entité d'en face. */
   virement?: string
+  /** Ligne en pourcentage d'une autre : la part, et l'`id` de la ligne d'origine. `montant` est alors absent. */
+  pourcentage?: number
+  pourcentageDe?: string
+  /** Seulement sur une ligne dont une autre prend un pourcentage. */
+  id?: string
   entiteLiee?: string
   categorie?: string
   cotisations?: number
@@ -72,11 +77,12 @@ const README = [
   'Une ligne : « type » revenu, depense, tjm (revenu freelance = TJM × jours travaillés) ou credit (mensualité d’un crédit, toujours une dépense).',
   '« montant » est ce qui est saisi (signé : positif = revenu, négatif = dépense ; pour un tjm, le taux journalier). « montantDuMois » est le montant réel du mois de référence.',
   '« virement » : la ligne est une moitié d’un virement entre deux entités (dépense d’un côté, revenu de l’autre, même identifiant) ; « entiteLiee » nomme l’entité d’en face. Ce n’est donc ni un vrai revenu ni une vraie dépense pour l’ensemble des entités.',
+  '« pourcentage » : la ligne vaut cette part (en %) du montant de la ligne dont l’« id » est « pourcentageDe » ; elle la suit quand elle change, et n’a pas de « montant ».',
   '« jour » : jour du mois où la ligne est prélevée ou versée (absent : sans date ; une ligne de crédit prend alors le jour du crédit). « nomAffiche » : nom montré quand le libellé est vide.',
   '« compte » à false : le dossier n’est pas compté dans le total de son parent (simulation, budget à part). « totalDuMois » : lignes + sous-dossiers comptés.',
   '« credits » : capital emprunté (credit), taux annuel en % (taux), durée en mois (mois), première échéance AAAA-MM (firstDate), mensualité imposée (mensualiteInput, vide = calculée), assurance €/mois, jour de prélèvement, épargne prévue pour un remboursement anticipé ; « mensualiteDuMois » est la mensualité du mois de référence, assurance comprise.',
   '« calendriers » : jours travaillés (presence, AAAA-MM-JJ), congés (absences, retirés du compte) et mois déjà pré-remplis (seeded) ; un mois jamais pré-rempli compte tous ses jours ouvrés.',
-  'Les identifiants (id, calendrier, credit) servent à la réimportation : ne pas les modifier.',
+  'Les identifiants (id, calendrier, credit, pourcentageDe) servent à la réimportation : ne pas les modifier.',
 ]
 
 const monthKey = ({ year, month }: MonthView) => `${year}-${String(month + 1).padStart(2, '0')}`
@@ -130,8 +136,13 @@ function exportLine(bill: Bill, shown: Bill, calendars: Set<string>, peer: strin
     libelle: bill.label,
     ...(!bill.label && shown.label ? { nomAffiche: shown.label } : {}),
     type: lineKind(bill),
-    ...(bill.period !== 'loan' ? { montant: bill.value } : {}),
+    ...(bill.period !== 'loan' && !bill.share ? { montant: bill.value } : {}),
     montantDuMois: shown.value,
+  }
+  if (bill.id) line.id = bill.id
+  if (bill.share) {
+    line.pourcentage = bill.share.percent
+    line.pourcentageDe = bill.share.of
   }
   if (bill.day) line.jour = bill.day
   if (bill.period === 'day') {
@@ -200,6 +211,8 @@ function readEntity(raw: Record<string, unknown>): ImportedEntity {
 function readLine(raw: Record<string, unknown>): Bill {
   const type = raw.type as LineKind
   return readBill({
+    id: raw.id,
+    share: { of: raw.pourcentageDe, percent: raw.pourcentage },
     label: raw.libelle,
     value: type === 'credit' ? 0 : raw.montant,
     kind: type === 'revenu' || type === 'tjm' ? 'income' : 'expense',
@@ -230,6 +243,9 @@ export function mergeImport(stores: Stores, entities: readonly ImportedEntity[])
     const ids = new Map(entity.notebooks.map((n) => [n.id, taken.has(n.id) ? newId('notebook') : n.id]))
     // Crédits : un crédit d'une autre entité garde le sien, la copie importée en prend un nouveau.
     const loanIds = new Map(entity.loans.map((loan) => [loan.id, loans.some((l) => l.id === loan.id && l.entity && l.entity !== rootId) ? newId('loan') : loan.id]))
+    // Lignes dont d'autres prennent un pourcentage : un identifiant déjà pris est renouvelé.
+    const takenLines = new Set(notebooks.flatMap((n) => n.bills.map((bill) => bill.id)))
+    const lineIds = new Map(entity.notebooks.flatMap((n) => n.bills.flatMap((bill): [string, string][] => (bill.id ? [[bill.id, takenLines.has(bill.id) ? newId('line') : bill.id]] : []))))
     // Calendriers : chacun ne sert qu'à une ligne ; le principal n'est repris que s'il est libre.
     const usedCalendars = new Set(notebooks.flatMap((n) => n.bills.flatMap((bill) => (bill.period === 'day' ? [bill.calendar ?? MAIN_CALENDAR] : []))))
     const calendarIds = new Map<string, string>()
@@ -238,7 +254,12 @@ export function mergeImport(stores: Stores, entities: readonly ImportedEntity[])
       ...notebook,
       id: ids.get(notebook.id)!,
       ...(notebook.parentId ? { parentId: ids.get(notebook.parentId)! } : {}),
-      bills: notebook.bills.map((bill) => {
+      bills: notebook.bills.map((line) => {
+        const bill: Bill = {
+          ...line,
+          ...(line.id ? { id: lineIds.get(line.id)! } : {}),
+          ...(line.share ? { share: { ...line.share, of: lineIds.get(line.share.of) ?? line.share.of } } : {}),
+        }
         if (bill.period === 'loan' && bill.loan) return { ...bill, loan: loanIds.get(bill.loan) ?? bill.loan }
         if (bill.period !== 'day') return bill
         const from = bill.calendar ?? MAIN_CALENDAR

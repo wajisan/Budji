@@ -29,6 +29,8 @@ export function mirror(bill: Bill, id: string): Bill {
   const other: Bill = { label: bill.label, value, transfer: id }
   if (value === 0) other.kind = bill.value === 0 && bill.kind === 'income' ? 'expense' : 'income'
   if (bill.day) other.day = bill.day
+  // Un pourcentage l'est des deux côtés : la même part, de la même ligne.
+  if (bill.share) other.share = bill.share
   return other
 }
 
@@ -45,7 +47,8 @@ export function linkTransfer(all: Notebook[], folder: string, bill: Bill, peer: 
   const current = peerOf(all, bill.transfer, root)
   const target = peer && bill.transfer && peerFits(all, folder, peer) ? peer : undefined
   if (!target) return current ? all.map((n) => (n.id === current.folder ? { ...n, bills: n.bills.filter((_, i) => i !== current.index) } : n)) : all
-  const other = mirror(bill, bill.transfer!)
+  // L'identifiant de l'autre moitié reste : des pourcentages peuvent en dépendre.
+  const other = { ...mirror(bill, bill.transfer!), ...(current?.bill.id ? { id: current.bill.id } : {}) }
   return all.map((n) => {
     if (current && n.id === current.folder && n.id === target) return { ...n, bills: n.bills.map((b, i) => (i === current.index ? other : b)) }
     let bills = n.bills

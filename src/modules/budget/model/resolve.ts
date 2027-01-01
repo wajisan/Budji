@@ -1,8 +1,12 @@
-import { MAIN_CALENDAR } from '../../cra'
+import { MAIN_CALENDAR } from '../../../shared/lib/calendar'
 import { round2 } from '../../../shared/lib/format'
+import { resolveShares } from './shares'
 import type { Bill, Notebook } from './types'
 
-/** Montants qui dépendent du mois affiché : lignes au TJM et lignes liées à un crédit. */
+/**
+ * Montants qui dépendent du mois affiché : lignes au TJM, lignes liées à un crédit, et pourcentages de l'une d'elles.
+ * Partagé avec le serveur (MCP) : ni React ni stockage ici.
+ */
 
 export type MonthSources = {
   /** Mois affiché, de 0 à 11. */
@@ -18,10 +22,11 @@ export const dependsOnMonth = (bill: Bill) =>
 
 /** Les mêmes carnets, chiffrés pour un mois ; ceux qui n'en dépendent pas sont rendus tels quels. */
 export function resolveMonth(all: Notebook[], sources: MonthSources): Notebook[] {
-  return all.map((notebook) => {
+  const resolved = all.map((notebook) => {
     if (!notebook.bills.some(dependsOnMonth)) return notebook
     return { ...notebook, bills: notebook.bills.map((bill) => resolveBill(bill, sources)) }
   })
+  return resolveShares(resolved)
 }
 
 function resolveBill(bill: Bill, { daysOf, loanOf }: MonthSources): Bill {

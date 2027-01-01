@@ -20,7 +20,7 @@ import { notebooksStore } from '../model/storage'
 import { transferNote } from '../model/transfers'
 import { useSchedules } from '../model/useSchedules'
 import { folderPath, useEntityId, useEntityResolved, useEntityStored } from '../model/useEntity'
-import { billName, dailyDetail } from './billText'
+import { billName, dailyDetail, partDetail } from './billText'
 import { dragFolder, dragLine, useDropTarget, useLineDrop } from './drag'
 import type { Editing } from './editing'
 import { LineSheet } from './LineSheet'
@@ -139,6 +139,7 @@ export function ApercuScreen() {
     setAdding(null)
     if (choice === 'day') setEditing({ id: parent, mode: 'line', add: 'day' })
     else if (choice === 'transfer') setEditing({ id: parent, mode: 'line', add: 'expense', transfer: true })
+    else if (choice === 'share') setEditing({ id: parent, mode: 'line', add: 'expense', share: true })
     else if (choice === 'loan') navigate(`/e/${entity}/credits/nouveau?dossier=${parent}`)
     else {
       const { id } = addNotebook(parent)
@@ -336,8 +337,8 @@ export function ApercuScreen() {
         </div>
       </div>
 
-      {specialFolder && <SpecialSheet name={specialFolder.name || 'Sans titre'} transfer={roots.length > 1} onPick={(choice) => pickSpecial(specialFolder.id, choice)} onClose={() => setSpecial(null)} />}
-      {open && editing?.mode === 'line' && <LineSheet notebook={open} index={editing.index} add={editing.add} transfer={editing.transfer} onClose={() => setEditing(null)} />}
+      {specialFolder && <SpecialSheet name={specialFolder.name || 'Sans titre'} transfer={roots.length > 1} share={specialFolder.bills.length > 0} onPick={(choice) => pickSpecial(specialFolder.id, choice)} onClose={() => setSpecial(null)} />}
+      {open && editing?.mode === 'line' && <LineSheet notebook={open} index={editing.index} add={editing.add} transfer={editing.transfer} share={editing.share} onClose={() => setEditing(null)} />}
       {open && editing?.mode === 'folder' && <NotebookSheet notebook={open} onClose={() => setEditing(null)} />}
     </Screen>
   )
@@ -434,6 +435,7 @@ function detail(row: OverviewRow): string {
   if (row.folder) return ''
   const { bill, amount } = row.line
   if (bill.daily) return dailyDetail(bill.daily)
+  if (bill.part) return partDetail(bill.part)
   if (bill.linked) return !bill.linked.name ? 'Crédit supprimé' : amount === 0 ? 'Rien ce mois-ci' : 'Mensualité'
   return ''
 }

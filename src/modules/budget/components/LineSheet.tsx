@@ -1,17 +1,21 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router'
-import { MAIN_CALENDAR } from '../../cra'
+import { MAIN_CALENDAR, useMonth } from '../../cra'
 import { DAY_ERROR, isDayValid } from '../../../shared/lib/day'
+import { fmtAmount } from '../../../shared/lib/format'
 import { ChevronRight } from '../../../shared/ui/Icons'
 import { Segmented } from '../../../shared/ui/Segmented'
 import { Sheet } from '../../../shared/ui/Sheet'
 import { removeLine, saveLine } from '../model/actions'
 import { isDraftEmpty, toDraft } from '../model/bills'
+import { parsePercent, shareAmount, shareSources, sourceKey } from '../model/shares'
 import { notebooksStore } from '../model/storage'
 import { peerOf } from '../model/transfers'
 import { childrenOf, flatten, rootOf } from '../model/tree'
 import type { DraftBill, LineType, Notebook } from '../model/types'
 import { useEntityLoans } from '../model/useEntity'
+import { useResolvedNotebooks } from '../model/useResolved'
+import { billName } from './billText'
 
 type Props = {
   notebook: Notebook
@@ -21,15 +25,18 @@ type Props = {
   add?: LineType
   /** Nouvelle ligne : virement vers une autre entité, son premier dossier proposé. */
   transfer?: boolean
+  /** Nouvelle ligne : pourcentage d'une autre ligne du dossier. */
+  share?: boolean
   onClose: () => void
 }
 
 /**
  * Formulaire d'une seule ligne, à droite en large ; rien n'est enregistré avant « Enregistrer ». Tout est mensuel.
  * Une ligne au TJM ou un crédit s'y édite comme les autres (libellé, jour, suppression), avec un lien vers son détail.
- * Un revenu ou une dépense peut être relié à un dossier d'une autre entité : c'est un virement entre elles.
+ * Un revenu ou une dépense se saisit en euros, ou en pourcentage d'une autre ligne du dossier.
+ * Il peut être relié à un dossier d'une autre entité : c'est un virement entre elles.
  */
-export function LineSheet({ notebook, index, add = 'expense', transfer = false, onClose }: Props) {
+export function LineSheet({ notebook, index, add = 'expense', transfer = false, share = false, onClose }: Props) {
   const all = notebooksStore.use()
   const root = rootOf(all, notebook.id)
   const bill = index === undefined ? undefined : notebook.bills[index]
@@ -38,10 +45,22 @@ export function LineSheet({ notebook, index, add = 'expense', transfer = false, 
   const [draft, setDraft] = useState<DraftBill>(() => {
     const start: DraftBill = bill ? toDraft(bill) : { type: add, label: '', amount: '' }
     const peer = bill ? peerOf(all, bill.transfer, root)?.folder : transfer ? otherRoots[0]?.id : undefined
+    if (share) start.share = { percent: '', source: '' }
     return peer ? { ...start, peer } : start
   })
   const loans = useEntityLoans()
   const { pathname, search } = useLocation()
+  const [view] = useMonth()
+  const resolved = useResolvedNotebooks(view)
+  // Lignes dont on peut prendre une part, avec leur montant du mois ; l'origine actuelle reste proposée même rangée ailleurs.
+  const shown = resolved.find((n) => n.id === notebook.id)?.bills ?? []
+  const choices = shareSources(all, notebook, index).map((i) => ({ key: sourceKey(notebook.bills[i], i), bill: shown[i] }))
+  const picked = draft.share?.source
+  const elsewhere = picked && !choices.some(({ key }) => key === picked) ? resolved.flatMap((n) => n.bills).find((b) => b.id === picked) : undefined
+  if (elsewhere) choices.push({ key: picked!, bill: elsewhere })
+  const source = choices.find(({ key }) => key === picked)?.bill
+  const percent = parsePercent(draft.share?.percent)
+  const part = source && percent ? shareAmount(source.value, percent) : undefined
   const loanName = loans.find((loan) => loan.id === draft.loan)?.name
   const dayOk = isDayValid(draft.day)
   const ready = dayOk && !isDraftEmpty(draft)
@@ -108,7 +127,37 @@ export function LineSheet({ notebook, index, add = 'expense', transfer = false, 
           <span className="label">Libellé</span>
           <input className="text-in" autoFocus={!bill} placeholder={(draft.type === 'loan' && loanName) || ''} value={draft.label} onChange={(e) => change({ label: e.target.value })} />
         </label>
-        {draft.type !== 'loan' && (
+        {plain && (choices.length > 0 || draft.share) && (
+          <Segmented
+            label="Montant"
+            value={draft.share ? 'share' : 'fixed'}
+            options={[{ value: 'fixed', label: 'Montant fixe' }, { value: 'share', label: 'Pourcentage' }]}
+            onChange={(mode) => {
+              if (mode === 'share') change({ share: draft.share ?? { percent: '', source: '' } })
+              // De retour en euros, le montant calculé sert de départ.
+              else change({ share: undefined, ...(part ? { amount: String(part) } : {}) })
+            }}
+          />
+        )}
+        {plain && draft.share && (
+          <>
+            <label className="form-field">
+              <span className="label">Part (%)</span>
+              <input className="text-in" inputMode="decimal" placeholder="60" value={draft.share.percent} onChange={(e) => change({ share: { source: picked ?? '', percent: e.target.value } })} />
+            </label>
+            <label className="form-field">
+              <span className="label">De la ligne</span>
+              <select className="text-in" value={picked ?? ''} onChange={(e) => change({ share: { percent: draft.share?.percent ?? '', source: e.target.value } })}>
+                {!source && <option value={picked ?? ''}>{picked ? 'Ligne d’origine supprimée' : 'Choisir une ligne'}</option>}
+                {choices.map(({ key, bill: choice }) => (
+                  <option key={key} value={key}>{`${billName(choice)} (${fmtAmount(Math.abs(choice.value))} €)`}</option>
+                ))}
+              </select>
+              {part !== undefined && <span className="small">{`Soit ${fmtAmount(part)} € ce mois-ci ; le montant suit cette ligne.`}</span>}
+            </label>
+          </>
+        )}
+        {draft.type !== 'loan' && !draft.share && (
           <label className="form-field">
             <span className="label">{draft.type === 'day' ? 'TJM (€)' : 'Montant par mois (€)'}</span>
             <input className="text-in" inputMode="decimal" placeholder="0" value={draft.amount} onChange={(e) => change({ amount: e.target.value })} />
